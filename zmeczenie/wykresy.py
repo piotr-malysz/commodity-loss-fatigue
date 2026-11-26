@@ -1,3 +1,5 @@
+"""Rysunki raportów (matplotlib): krzywa Wöhlera, skan progu L i backtest prognoz."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -7,17 +9,13 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.ticker import FuncFormatter
 
-from .pole import LeadLag, LiquidityField
 from .teoria import TRADING_DAYS, expected_drawdown_time
 from .wohler import WohlerResult, theory_median
 
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
 INK, INK2, MUTED, GRID, SURFACE = "#0b0b0b", "#52514e", "#a3a29c", "#e4e3df", "#fcfcfb"
-BLUES = LinearSegmentedColormap.from_list(
-    "blues", ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"])
 
 plt.rcParams.update({
     "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
@@ -119,7 +117,6 @@ def fig_threshold(res: WohlerResult, path: Path) -> Path:
 
 
 def fig_backtest(backtests: list, main: int, path: Path, model: str = "MASZYNA") -> Path:
-    from .prognoza import log_loss
 
     from matplotlib.ticker import MaxNLocator
 
@@ -169,42 +166,4 @@ def fig_backtest(backtests: list, main: int, path: Path, model: str = "MASZYNA")
            title=f"{model} vs „logit σ” rok po roku (obsunięcie ≥ {bt.L:.0%} w {bt.H} sesji)")
     ax.xaxis.set_major_locator(MaxNLocator(integer=True))
     ax.grid(axis="x", visible=False)
-    return _save(fig, path)
-
-
-def fig_field(field: LiquidityField, ll: LeadLag, path: Path, n_events: int = 5) -> Path:
-    fig, axes = plt.subplots(3, 1, figsize=(9, 10), gridspec_kw=dict(height_ratios=[1, 1.3, 1]))
-    top, mid, bot = axes
-    d = field.dates
-    top.plot(d, 100 * field.spread, c=SERIES[0], lw=0.7, label=f"{field.estimator.upper()}, momenty w przekroju (ze znakiem)")
-    neg = field.spread < 0
-    top.scatter(d[neg], 100 * field.spread[neg], s=3, c=SERIES[1], zorder=3, label="m < 0 → półobrót fazy (nie przycinamy)")
-    top.axhline(0, c=INK2, lw=0.6)
-    for t in np.argsort(-np.abs(field.r))[:n_events]:
-        top.axvline(d[t], c=MUTED, lw=0.6, ls=":")
-    top.set(ylabel="moduł m: spread rynkowy [%]", title=r"Pole płynności $\psi = m\,e^{i\varphi}$")
-    top.legend(fontsize=7.5, loc="upper left")
-
-    cw = ll.scalogram
-    pw = np.log10(cw.power() + 1e-300)
-    lo, hi = np.nanpercentile(pw, [5, 99.5])
-    mid.pcolormesh(d, cw.periods, pw, cmap=BLUES, vmin=lo, vmax=hi, shading="auto")
-    mid.plot(d, np.minimum(cw.coi, cw.periods.max()), c=INK, ls="--", lw=1)
-    mid.fill_between(d, np.minimum(cw.coi, cw.periods.max()), cw.periods.max(), color=SURFACE, alpha=0.55, lw=0)
-    mid.set(yscale="log", ylabel="okres cyklu [sesje]", ylim=(cw.periods.max(), cw.periods.min()),
-            title=r"Skalogram $|W_\psi|^2$ (log$_{10}$, korekta skali) — za łukiem przerywanym strefa brzegowa")
-    _plain_log(mid, "y")
-    mid.grid(False)
-
-    pv = ll.vs_velocity
-    sig = pv.significant
-    bot.plot(pv.periods, pv.lag, c=MUTED, lw=1.2, marker="o", ms=4, label="nieistotne wobec surogatów")
-    bot.scatter(pv.periods[sig], pv.lag[sig], s=48, c=SERIES[0], zorder=4, edgecolor=SURFACE, lw=1.5,
-                label="istotne (R̄ > 95. perc. surogatów)")
-    bot.axhline(0, c=INK2, lw=0.6)
-    bot.set(xscale="log", xlabel="okres cyklu [sesje]", ylabel="lag [sesje] (+ = spread wyprzedza)",
-            title="Opóźnienie fazowe spread ↔ prędkość ceny x według skali")
-    _plain_log(bot, "x")
-    bot.legend(fontsize=7.5)
-    fig.tight_layout()
     return _save(fig, path)

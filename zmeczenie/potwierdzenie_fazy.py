@@ -1,3 +1,10 @@
+"""Jednorazowe potwierdzenie cyklu kwartalnego na świeżych spółkach (zbiór C), według rejestracji z 2026-11-14.
+
+Przed obliczeniami kontroluje sumy SHA-256 kodu definiującego test (`rejestracja.txt`, pkt 9). Plik
+przechodzi, gdy zgadza się suma bajtowa albo suma drzewa składni bez docstringów (`sumy_ast.txt`) —
+dzięki temu można dopisywać komentarze i docstringi, ale każda zmiana kodu jest wykrywana.
+"""
+
 from __future__ import annotations
 
 import ast
@@ -32,6 +39,7 @@ SIDE_VARIANT = "najl. + kąt CS (τ=66)"
 
 
 def registered_hashes(path: str | Path = REGISTRATION) -> dict[str, str]:
+    """Czyta pary (suma SHA-256, ścieżka) z pliku rejestracji."""
     out = {}
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         m = re.fullmatch(r"\s+([0-9a-f]{64})\s+(\S.*)", line)
@@ -44,6 +52,7 @@ _DEFS = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
 
 
 def ast_hash(path: str | Path) -> str:
+    """SHA-256 z `ast.dump` drzewa składni pliku po usunięciu docstringów (komentarze nie wchodzą do drzewa)."""
     tree = ast.parse(Path(path).read_bytes())
     for node in list(ast.walk(tree)):
         if isinstance(node, _DEFS) and node.body and isinstance(node.body[0], ast.Expr) \
@@ -54,6 +63,7 @@ def ast_hash(path: str | Path) -> str:
 
 def check_hashes(root: str | Path = ".", path: str | Path = REGISTRATION,
                  ast_sums: str | Path = AST_SUMS) -> dict[str, bool]:
+    """Sprawdza każdy plik z rejestracji: suma bajtowa albo suma drzewa składni z `sumy_ast.txt`."""
     root = Path(root)
     tree = registered_hashes(root / ast_sums) if (root / ast_sums).exists() else {}
     out = {}
@@ -67,6 +77,7 @@ def check_hashes(root: str | Path = ".", path: str | Path = REGISTRATION,
 
 
 def window(panel: Panel, start: str, end: str) -> Panel:
+    """Wycina z panelu sesje z przedziału [start, end]."""
     rows = (panel.dates >= pd.Timestamp(start)) & (panel.dates <= pd.Timestamp(end))
     return select(panel, rows, np.ones(panel.shape[1], bool))
 
@@ -76,6 +87,7 @@ def select(panel: Panel, rows: NDArray[np.bool_], cols: NDArray[np.bool_]) -> Pa
 
 
 def sessions(panel: Panel, share: float = 0.5) -> NDArray[np.bool_]:
+    """Sesje, w których notowana jest co najmniej `share` żyjących spółek (usuwa dni spoza sesji)."""
     ok = np.isfinite(panel.close)
     t = np.arange(ok.shape[0])[:, None]
     any_ = ok.any(axis=0)
@@ -89,6 +101,7 @@ def sessions(panel: Panel, share: float = 0.5) -> NDArray[np.bool_]:
 
 
 def screen(panel: Panel, start: str, end: str) -> tuple[Panel, pd.DataFrame]:
+    """Stosuje reguły a) i b) z rejestracji do każdej spółki; zwraca panel okna i tabelę decyzji."""
     w = window(panel, start, end)
     s = sessions(w)
     w = select(w, s, np.ones(w.shape[1], bool))
@@ -110,6 +123,7 @@ def screen(panel: Panel, start: str, end: str) -> tuple[Panel, pd.DataFrame]:
 
 def masked_gain(bt: Backtest, model: str, against: str, mask: NDArray[np.bool_] | None = None,
                 level: float = LEVEL, seed: int = 0) -> dict:
+    """Zysk względny log-loss z przedziałem dla podzbioru wierszy (np. jednego indeksu)."""
     m = np.ones(bt.y.size, bool) if mask is None else mask
     y = bt.y[m]
     ll_b = log_loss(bt.p[against][m], y)
@@ -122,6 +136,7 @@ def masked_gain(bt: Backtest, model: str, against: str, mask: NDArray[np.bool_] 
 
 
 def verdict(c: dict) -> str:
+    """Werdykt zgodny z rejestracją: POTWIERDZONY / SZKODZI / NIEPOTWIERDZONY."""
     if c["ci95"][0] > 0:
         return "POTWIERDZONY"
     if c["ci95"][1] < 0:
@@ -157,6 +172,7 @@ class SetResult:
 
 
 def run_set(panel: Panel, label: str, log=print) -> SetResult:
+    """Wszystkie warianty `szukanie_fazy` na jednym zbiorze (okno główne albo poza czasem); werdykt bierze się z zadania `TASK`."""
     from . import dane, prognoza
 
     seg = dane.segment_panel(panel, {})
@@ -168,6 +184,7 @@ def run_set(panel: Panel, label: str, log=print) -> SetResult:
 
 
 def side_angle(res: SetResult) -> dict:
+    """Obserwacja poboczna (nierejestrowana): kąt CS wobec najlepszej prostej zmienności do 2000 i od 2001 r. oraz mediana φ w latach."""
     from . import dane, faza
 
     best = szukanie_fazy.BEST_NAME
@@ -312,6 +329,7 @@ def _write_rows(path: Path, rows: list[dict]) -> None:
 
 def run(csv_path: str, candidates_csv: str, out: str = "wyniki_faza_potwierdzenie", *, force: bool = False,
         log=print) -> tuple[str, str]:
+    """Cały test: kontrola sum, selekcja zbioru C, test główny, test poza czasem, raport i dzienniki."""
     import platform
 
     from . import dane

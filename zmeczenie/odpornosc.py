@@ -1,3 +1,9 @@
+"""Odporność wyniku prognostycznego: mocniejsze benchmarki zmienności i testy wrażliwości wnioskowania.
+
+Benchmarki: EWMA(r²), Parkinson, Yang–Zhang, HAR-RV z zakresem dnia, GARCH(1,1) i „najlepsza prosta
+zmienność” (wszystkie razem). Testy: długość bloku bootstrapu, rok po roku, bez kryzysów, naiwny bootstrap.
+"""
+
 from __future__ import annotations
 
 from math import comb
@@ -14,6 +20,7 @@ Array = NDArray[np.float64]
 
 
 def yang_zhang(panel: Panel, valid_day: NDArray, n: int) -> Array:
+    """Zmienność Yanga–Zhanga (2000) z okna n sesji: wariancja luki nocnej + k·wariancja O→C + (1 − k)·Rogers–Satchell."""
     with np.errstate(divide="ignore", invalid="ignore"):
         lo, lh, ll, lc = (np.log(getattr(panel, a)) for a in ("open", "high", "low", "close"))
         prev_c = np.vstack([np.full((1, lc.shape[1]), np.nan), lc[:-1]])
@@ -33,6 +40,11 @@ def yang_zhang(panel: Panel, valid_day: NDArray, n: int) -> Array:
 
 def garch_forecast(r: Array, H: int, *, refit: int = 252, start: int = 504,
                    a_grid=np.linspace(0.02, 0.16, 8), b_grid=np.linspace(0.78, 0.97, 8)) -> Array:
+    """Prognoza średniej zmienności GARCH(1,1) na H sesji, liczona przyczynowo dla każdej spółki.
+
+    Wariancja docelowa to średnia r² od początku próby (variance targeting). Parametry (a, b) są wybierane z siatki
+    co `refit` sesji jako maksimum log-wiarygodności skumulowanej do tej chwili — wspólne dla przekroju.
+    """
     T, K = r.shape
     ok = np.isfinite(r)
     r0 = np.where(ok, r, 0.0)
@@ -80,6 +92,7 @@ def garch_forecast(r: Array, H: int, *, refit: int = 252, start: int = 504,
 
 
 def vol_columns(panel: Panel, segmentation: Segmentation, f: Features, H: int) -> dict[str, Array]:
+    """Kolumny log-zmienności dla benchmarków (EWMA, Parkinson, Yang–Zhang, zakres 1/5/22, GARCH na H)."""
     day = pairs_full(segmentation.pair_mask(panel.shape))
     with np.errstate(divide="ignore", invalid="ignore"):
         pk = np.where(day, np.log(panel.high / panel.low) ** 2 / (4 * np.log(2)), np.nan)
@@ -112,6 +125,7 @@ VOL_BENCHMARKS = ("EWMA(r²)", "EWMA(r²) + Parkinson", "Yang–Zhang 22+60", "H
 
 
 def run_tasks(panel: Panel, segmentation: Segmentation, f: Features, tasks, **kw) -> list[Backtest]:
+    """Backtesty wszystkich wariantów z `SPECS` dla listy zadań (L, H)."""
     bank = build_bank(panel, segmentation, f)
     out = []
     for L, H in tasks:
@@ -121,6 +135,7 @@ def run_tasks(panel: Panel, segmentation: Segmentation, f: Features, tasks, **kw
 
 
 def naive_iid_ci(bt: Backtest, model: str, against: str, n_boot: int = 1000, seed: int = 0) -> tuple[float, float]:
+    """Przedział z naiwnego bootstrapu wierszy — wyłącznie dla porównania, jak bardzo zaniża niepewność."""
     d = log_loss(bt.p[against], bt.y) - log_loss(bt.p[model], bt.y)
     rng = np.random.default_rng(seed)
     means = np.array([d[rng.integers(0, d.size, d.size)].mean() for _ in range(n_boot)])
@@ -128,12 +143,14 @@ def naive_iid_ci(bt: Backtest, model: str, against: str, n_boot: int = 1000, see
 
 
 def per_day(bt: Backtest, model: str, against: str, mask: NDArray | None = None) -> Array:
+    """Różnica log-loss (benchmark − model) uśredniona po spółkach każdego dnia prognozy."""
     d = log_loss(bt.p[against], bt.y) - log_loss(bt.p[model], bt.y)
     m = np.ones(d.size, bool) if mask is None else mask
     return pd.Series(d[m]).groupby(bt.origin[m]).mean().to_numpy()
 
 
 def robustness(bt: Backtest, model: str = WINNER, against: str = "logit σ") -> dict:
+    """Wrażliwość wyniku: naiwny bootstrap, bloki H / 4H / ~1 rok, rok po roku z dokładnym testem znaków, bez 2008–2009 i 2020."""
     base_block = int(np.ceil(bt.H / bt.step))
     d = per_day(bt, model, against)
     out = {"n_dni": int(d.size), "n_wierszy": int(bt.y.size), "srednia": float(d.mean())}
@@ -157,6 +174,7 @@ def robustness(bt: Backtest, model: str = WINNER, against: str = "logit σ") -> 
 
 
 def scale_metrics(bt: Backtest, model: str, against: str = "logit σ") -> dict:
+    """Skala wyniku: log-loss, Brier i AUC obu modeli oraz ich względne różnice."""
     ll_m, ll_b = log_loss(bt.p[model], bt.y).mean(), log_loss(bt.p[against], bt.y).mean()
     br_m, br_b = np.mean((bt.p[model] - bt.y) ** 2), np.mean((bt.p[against] - bt.y) ** 2)
     sc = bt.scores()

@@ -1,0 +1,36 @@
+KRZYWA WÖHLERA — wycinek raportu z przebiegu na dane_rynkowe/sp_large.csv
+(125 spółek × 5499 sesji, 2005-01-03 – 2026-11-10; segmentacja: 133 segmenty, błędne odczyty: 6,
+ cięcia zdarzeń: 3). Te same ustawienia co domyślne w: python -m zmeczenie wohler --csv dane_rynkowe/sp_large.csv
+
+KRZYWA WÖHLERA RYNKU
+  dryf panelu μ̂ = 10.4% rocznie (log)
+  L = 20%: 3006 epizodów, 2875 awarii, cenzura 4.4%
+  m̂ = 2.022  CI95 [1.947; 2.107]   (teoria: m = 2, C = D² = 0.0498)
+  benchmark GBM (ta sama procedura): 1.852 ± 0.045
+  granica zmęczenia σ* = √(2μD) = 1.36%/dz. (21.6% rocznie)
+  wariant ex ante (σ z 60 sesji przed epizodem): m̂ = 1.096  CI95 [1.017; 1.174]
+
+  Przejście ciągliwo-kruche (tab. 2):
+      L  m̂ (dane)             CI 95%         m̂ (GBM)  nadwyżka  awarie
+    10%      1.447     [1.393; 1.506]    1.134 ± 0.020    +0.313   11211
+    15%      1.776     [1.718; 1.840]    1.560 ± 0.026    +0.216    5296
+    20%      2.022     [1.947; 2.107]    1.852 ± 0.045    +0.170    2875
+    25%      2.154     [2.046; 2.262]    1.989 ± 0.060    +0.164    1726
+    30%      2.250     [2.140; 2.361]    2.100 ± 0.076    +0.150    1143
+
+  Mediany Kaplana–Meiera (L = 20%) a teoria:
+   σ [%/dz]     n  cenzura    N_KM   D²/σ²  mediana teorii  KM/teoria
+      1.26%   299     6.0%     747     313             413       1.81
+      1.51%   299     9.0%     345     218             256       1.35
+      1.73%   299     7.0%     296     166             186       1.59
+      1.97%   299     8.7%     206     128             140       1.47
+      2.24%   299     3.7%     129     100             107       1.20
+      2.64%   299     3.0%      86      72              77       1.11
+      3.15%   299     1.0%      62      50              55       1.13
+      4.00%   299     2.0%      38      31              36       1.06
+      5.60%   299     1.7%      16      16              21       0.78
+      9.71%   300     1.3%       7       5               9       0.76
+  D²/σ² to ŚREDNIA z notatki; mediana teorii (z dryfem i korektą dziennego monitoringu)
+  to wielkość wprost porównywalna z medianą KM. KM/teoria > 1: materiał twardszy niż dyfuzja.
+
+  Ex ante (σ znane w dniu startu epizodu; notatka: 0,57 dla σ z 60 sesji):

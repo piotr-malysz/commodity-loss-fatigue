@@ -1,3 +1,10 @@
+"""Krzywa Wöhlera dla rynku: czas życia epizodu do obsunięcia L w funkcji zmienności σ.
+
+Epizod zaczyna się na starcie segmentu albo po poprzednim obsunięciu i kończy obsunięciem (zdarzenie) lub
+końcem segmentu (cenzura). Nachylenie m z dopasowania N = C·σ^{−m} jest porównywane z GBM o tych samych
+zmiennościach; mediany Kaplana–Meiera w przedziałach σ porównywane są z medianą teorii.
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field, fields
@@ -12,6 +19,7 @@ from .teoria import TRADING_DAYS, drawdown_depth, drawdown_quantile, effective_d
 
 @dataclass(frozen=True)
 class Episodes:
+    """Epizody obsunięć: spółka, segment, start, długość, czy zakończony obsunięciem, σ w epizodzie i σ ex ante."""
     ticker: NDArray[np.int64]
     segment: NDArray[np.int64]
     start: NDArray[np.int64]
@@ -38,6 +46,7 @@ class Episodes:
 
 
 def extract_episodes(stack: SegmentStack, L: float, ex_ante_window: int = 60) -> Episodes:
+    """Wyznacza epizody do kolejnych obsunięć o L; σ ex ante liczona z `ex_ante_window` sesji przed startem."""
     D = float(drawdown_depth(L))
     logp = stack.logp
     T, S = logp.shape
@@ -92,6 +101,7 @@ def extract_episodes(stack: SegmentStack, L: float, ex_ante_window: int = 60) ->
 
 
 def kaplan_meier(times: NDArray, events: NDArray) -> tuple[NDArray, NDArray]:
+    """Estymator Kaplana–Meiera funkcji przeżycia (czasy unikalne, S(t))."""
     times = np.asarray(times)
     events = np.asarray(events, dtype=float)
     if times.size == 0:
@@ -105,6 +115,7 @@ def kaplan_meier(times: NDArray, events: NDArray) -> tuple[NDArray, NDArray]:
 
 
 def km_median(times: NDArray, events: NDArray) -> float:
+    """Mediana z estymatora Kaplana–Meiera (NaN, gdy S nie spada do 0,5)."""
     u, S = kaplan_meier(times, events)
     hit = np.flatnonzero(S <= 0.5)
     return float(u[hit[0]]) if hit.size else np.nan
@@ -122,6 +133,7 @@ class BinTable:
 
 @dataclass(frozen=True)
 class BasquinFit:
+    """Dopasowanie Basquina: wykładnik m, ln C, liczba użytych epizodów, zakres σ i tabela przedziałów."""
     m: float
     log_c: float
     n_used: int
@@ -140,6 +152,11 @@ def fit_basquin(
     eps: Episodes, *, n_bins: int = 10, min_life: int = 10, max_censored: float = 0.25,
     ex_ante: bool = False, with_km: bool = True,
 ) -> BasquinFit:
+    """Dopasowuje ln N = ln C − m·ln σ na zakończonych epizodach.
+
+    Używane są tylko przedziały σ z cenzurą poniżej `max_censored` i epizody dłuższe niż `min_life` sesji —
+    żeby cenzura i bardzo krótkie epizody nie spłaszczały krzywej.
+    """
     s = eps.sigma_ex_ante if ex_ante else eps.sigma
     ok = np.isfinite(s) & (s > 0)
     s, N, f = s[ok], eps.duration[ok], eps.failed[ok]
@@ -174,6 +191,7 @@ def fit_basquin(
 def bootstrap_m(
     eps: Episodes, n_boot: int = 400, seed: int = 0, level: float = 0.95, **fit_kw,
 ) -> tuple[float, float, NDArray[np.float64]]:
+    """Przedział dla m z bootstrapu spółek (losowane są całe spółki, nie epizody)."""
     rng = np.random.default_rng(seed)
     order = np.argsort(eps.ticker, kind="stable")
     _, first, counts = np.unique(eps.ticker[order], return_index=True, return_counts=True)
@@ -188,6 +206,7 @@ def bootstrap_m(
 
 
 def simulate_gbm_like(stack: SegmentStack, mu: float, rng: np.random.Generator) -> SegmentStack:
+    """Symulacja GBM o zmienności każdego segmentu i wspólnym dryfie, z tym samym układem braków."""
     r = stack.returns
     sig = np.nanstd(r, axis=0, ddof=1)
     sim = mu + sig * rng.standard_normal(r.shape)
@@ -199,6 +218,7 @@ def simulate_gbm_like(stack: SegmentStack, mu: float, rng: np.random.Generator) 
 def benchmark_gbm(
     stack: SegmentStack, L: float, mu: float, reps: int = 20, seed: int = 1, **fit_kw,
 ) -> NDArray[np.float64]:
+    """Rozkład m pod hipotezą GBM: `reps` symulacji `simulate_gbm_like` i ponowne dopasowanie."""
     rng = np.random.default_rng(seed)
     return np.array([
         fit_basquin(extract_episodes(simulate_gbm_like(stack, mu, rng), L), with_km=False, **fit_kw).m
@@ -250,6 +270,7 @@ def analyze(
     min_life: int = 10,
     max_censored: float = 0.25,
 ) -> WohlerResult:
+    """Pełna analiza: skan progu L, dopasowania, bootstrap, benchmark GBM i mediany teorii."""
     fit_kw = dict(n_bins=n_bins, min_life=min_life, max_censored=max_censored)
     Ls = sorted(set(Ls) | {main_L})
     res = WohlerResult(mu=stack.daily_drift(), main_L=main_L)
@@ -304,5 +325,6 @@ def format_report(res: WohlerResult) -> str:
 
 
 def theory_median(sigma: NDArray, D: float, mu: float) -> NDArray:
+    """Mediana czasu do obsunięcia z teorii (z korektą BGK) dla zadanych σ."""
     sigma = np.asarray(sigma, dtype=float)
     return drawdown_quantile(0.5, sigma, effective_depth(D, sigma), mu)

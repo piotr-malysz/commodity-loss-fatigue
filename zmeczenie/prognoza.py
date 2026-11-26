@@ -1,3 +1,11 @@
+"""Prognoza ryzyka obsunięcia walk-forward i jej ocena.
+
+Zadanie: dla każdej spółki i dnia prognozy t (co `step` sesji) prawdopodobieństwo, że w ciągu H sesji cena
+spadnie o L od bieżącego maksimum. Modele to logity na cechach znanych w t; przeuczenie co `refit` sesji
+wyłącznie na wierszach, których etykieta była znana przed dniem przeuczenia (t + H ≤ τ). Porównanie modeli:
+różnica log-loss uśredniana najpierw po spółkach danego dnia, potem bootstrap blokowy po dniach.
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -15,6 +23,7 @@ EPS = 1e-6
 
 
 def _rolling(a: Array, w: int) -> tuple[Array, Array]:
+    """Krocząca suma i liczba obserwacji skończonych w oknie `w` (sumy skumulowane, NaN pomijane)."""
     v = np.vstack([np.zeros((1,) + a.shape[1:]), np.cumsum(np.nan_to_num(a), axis=0)])
     c = np.vstack([np.zeros((1,) + a.shape[1:]), np.cumsum(np.isfinite(a), axis=0)])
     T = a.shape[0]
@@ -24,12 +33,14 @@ def _rolling(a: Array, w: int) -> tuple[Array, Array]:
 
 
 def rolling_mean(a: Array, w: int, min_count: int | None = None) -> Array:
+    """Krocząca średnia przyczynowa; NaN, gdy w oknie jest mniej niż `min_count` (domyślnie `w`) obserwacji."""
     s, c = _rolling(a, w)
     with np.errstate(invalid="ignore", divide="ignore"):
         return np.where(c >= (w if min_count is None else min_count), s / c, np.nan)
 
 
 def trailing_std(r: Array, w: int = 60) -> Array:
+    """Kroczące odchylenie standardowe zwrotów z okna `w` (włącznie z dniem t); wymaga pełnego okna."""
     s1, c = _rolling(r, w)
     s2, _ = _rolling(r * r, w)
     with np.errstate(invalid="ignore", divide="ignore"):
@@ -38,6 +49,7 @@ def trailing_std(r: Array, w: int = 60) -> Array:
 
 
 def forward_mean(a: Array, H: int) -> Array:
+    """Średnia z *następnych* H wartości (t+1 … t+H) — wyłącznie do budowy celu HAR, nigdy jako cecha."""
     T = a.shape[0]
     v = np.vstack([np.zeros((1,) + a.shape[1:]), np.cumsum(np.nan_to_num(a), axis=0)])
     c = np.vstack([np.zeros((1,) + a.shape[1:]), np.cumsum(np.isfinite(a), axis=0)])
@@ -49,6 +61,7 @@ def forward_mean(a: Array, H: int) -> Array:
 
 @dataclass
 class Features:
+    """Cechy panelu wspólne dla wszystkich modeli: log-ceny, zwroty, σ₆₀, momenty r², obsunięcia, spread, ρ̄, dryf, VIX."""
     dates: pd.DatetimeIndex
     logp: Array
     r: Array
@@ -91,6 +104,11 @@ def _segment_rolling_max(logp: Array, seg: NDArray[np.int64], w: int) -> Array:
 
 
 def build_features(panel: Panel, segmentation: Segmentation, vix: Array | None = None) -> Features:
+    """Liczy `Features` z panelu i segmentacji; każda cecha w wierszu t używa tylko danych do t włącznie.
+
+    ρ̄ to średnia korelacja z tożsamości N·σ_p² = 1 + (N − 1)ρ̄ dla zwrotów standaryzowanych; dryf μ to średnia
+    skumulowana od początku próby (zero przez pierwszy rok).
+    """
     seg = segmentation.ids(panel.shape)
     logp = np.where(seg >= 0, panel.log_close(), np.nan)
     pairs = segmentation.pair_mask(panel.shape)
@@ -142,6 +160,7 @@ def build_features(panel: Panel, segmentation: Segmentation, vix: Array | None =
 
 
 def implied_sigma(f: Features) -> Array:
+    """σ spółki przeskalowana stosunkiem VIX do zrealizowanej zmienności rynku (NaN bez VIX)."""
     if not f.has_vix:
         return np.full_like(f.sigma60, np.nan)
     with np.errstate(invalid="ignore", divide="ignore"):
@@ -149,6 +168,10 @@ def implied_sigma(f: Features) -> Array:
 
 
 def har_forecast(f: Features, H: int, cap: float = 50.0, ridge: float = 1e-6) -> Array:
+    """Prognoza σ na H sesji modelem HAR (r², średnie 5 i 22 dni) normalizowanym przez wariancję 252 dni.
+
+    Współczynniki są dopasowywane rozszerzającym się oknem z opóźnieniem H (używane są tylko cele już znane).
+    """
     v = f.v252
     with np.errstate(invalid="ignore", divide="ignore"):
         X = np.stack([np.ones_like(v), f.r2 / v, f.m5 / v, f.m22 / v], axis=-1)
@@ -175,6 +198,7 @@ def har_forecast(f: Features, H: int, cap: float = 50.0, ridge: float = 1e-6) ->
 
 
 def failure_labels(f: Features, origins: NDArray[np.int64], H: int, D: float) -> Array:
+    """Etykiety: 1, gdy w oknie [t, t+H] obsunięcie od bieżącego maksimum osiągnęło D; NaN poza jednym segmentem."""
     T, K = f.logp.shape
     Y = np.full((origins.size, K), np.nan)
     for i, t in enumerate(origins):
@@ -191,6 +215,7 @@ def _logit(p: Array) -> Array:
 
 
 def fit_logistic(X: Array, y: Array, ridge: float = 1e-2, iters: int = 50) -> tuple[Array, Array, Array]:
+    """Regresja logistyczna metodą Newtona z grzbietem (wyraz wolny bez kary); cechy standaryzowane."""
     mu = X.mean(axis=0)
     sd = X.std(axis=0)
     sd[sd == 0] = 1.0
@@ -211,17 +236,20 @@ def fit_logistic(X: Array, y: Array, ridge: float = 1e-2, iters: int = 50) -> tu
 
 
 def predict_logistic(model: tuple[Array, Array, Array], X: Array) -> Array:
+    """Prawdopodobieństwa z modelu `fit_logistic`."""
     b, mu, sd = model
     Z = np.column_stack([np.ones(len(X)), (X - mu) / sd])
     return 1.0 / (1.0 + np.exp(-(Z @ b)))
 
 
 def log_loss(p: Array, y: Array) -> Array:
+    """Strata logarytmiczna dla każdej obserwacji (p obcięte do [10⁻⁶, 1 − 10⁻⁶])."""
     p = np.clip(p, EPS, 1 - EPS)
     return -(y * np.log(p) + (1 - y) * np.log(1 - p))
 
 
 def auc(p: Array, y: Array) -> float:
+    """Pole pod krzywą ROC ze statystyki rang (remisy dostają rangę średnią)."""
     _, inv, counts = np.unique(p, return_inverse=True, return_counts=True)
     first = np.concatenate([[0], np.cumsum(counts)[:-1]])
     ranks = (first + (counts + 1) / 2.0)[inv]
@@ -232,6 +260,10 @@ def auc(p: Array, y: Array) -> float:
 
 def block_bootstrap_mean(d: Array, block: int, n_boot: int = 2000, seed: int = 0,
                          level: float = 0.95) -> tuple[float, float, float]:
+    """Bootstrap blokowy średniej szeregu `d` (bloki ruchome, długość `block`).
+
+    Zwraca (średnia, (dolna, górna granica przedziału `level`), jednostronne p dla H₀: średnia ≤ 0).
+    """
     rng = np.random.default_rng(seed)
     n = d.size
     block = max(1, min(block, n))
@@ -266,6 +298,7 @@ _WINSORIZE = {"obsuniecie_spolki", "obsuniecie_rynku", "rho_bar", "spread_z", "v
 
 
 def feature_specs(has_vix: bool) -> dict[str, tuple[str, ...]]:
+    """Zestawy cech kandydujące do wyboru w `select_spec` (z wariantami VIX, gdy jest dostępny)."""
     if not has_vix:
         return dict(SPECS)
     specs = {k: v for k, v in SPECS.items() if k != "wszystkie moduły"}
@@ -276,6 +309,7 @@ def feature_specs(has_vix: bool) -> dict[str, tuple[str, ...]]:
 
 @dataclass
 class Backtest:
+    """Wynik backtestu walk-forward: etykiety i prognozy wszystkich modeli dla wspólnych wierszy (dzień, spółka)."""
     L: float
     H: int
     dates: pd.DatetimeIndex
@@ -291,6 +325,7 @@ class Backtest:
         return pd.Series([c for _, c in self.choices]).value_counts()
 
     def scores(self) -> pd.DataFrame:
+        """Tabela log-loss, Brier, umiejętność względem klimatologii, AUC i średnie p dla każdego modelu."""
         ll_c = log_loss(self.p["klimatologia"], self.y).mean()
         br_c = np.mean((self.p["klimatologia"] - self.y) ** 2)
         rows = []
@@ -303,6 +338,11 @@ class Backtest:
 
     def compare(self, model: str = "MASZYNA", against: str = "logit σ", seed: int = 0,
                 since: int | None = None, until: int | None = None, level: float = 0.95) -> dict:
+        """Porównanie dwóch modeli: Δ log-loss (> 0 = `model` lepszy) z przedziałem z bootstrapu po dniach.
+
+        Różnica jest najpierw uśredniana po spółkach danego dnia prognozy, a blok ma długość ⌈H/step⌉ dni, żeby
+        pokryć nakładanie się okien etykiet. `rel_gain` to Δ podzielone przez średni log-loss benchmarku.
+        """
         m = np.ones(self.y.size, bool)
         if since is not None:
             m &= self.dates.year >= since
@@ -317,10 +357,12 @@ class Backtest:
                     rel_gain=mean / log_loss(self.p[against][m], y).mean())
 
     def by_year(self, model: str = "MASZYNA", against: str = "logit σ") -> pd.Series:
+        """Średnia różnica log-loss (benchmark − model) w rozbiciu na lata."""
         d = log_loss(self.p[against], self.y) - log_loss(self.p[model], self.y)
         return pd.Series(d).groupby(self.dates.year).mean()
 
     def reliability(self, model: str, bins: int = 10) -> tuple[Array, Array, Array]:
+        """Dane do wykresu kalibracji: średnie p i częstości zdarzeń w kwantylowych przedziałach p."""
         p = self.p[model]
         edges = np.unique(np.quantile(p, np.linspace(0, 1, bins + 1)))
         k = np.clip(np.searchsorted(edges, p, side="right") - 1, 0, edges.size - 2)
@@ -335,6 +377,7 @@ def _is_state(c: str) -> bool:
 
 
 def _design(C: dict[str, Array], cols: tuple[str, ...], fit_rows: NDArray[np.bool_], rows: NDArray[np.bool_]) -> tuple[Array, Array]:
+    """Macierze cech dla wierszy uczących i testowych; cechy stanu są winsoryzowane kwantylami z próby uczącej."""
     Xf, Xr = [], []
     for c in cols:
         a, b = C[c][fit_rows], C[c][rows]
@@ -354,6 +397,10 @@ def select_spec(
     C: dict[str, Array], y: Array, origin: NDArray[np.int64], tau: int, H: int, val_days: int, ridge: float,
     specs: dict[str, tuple[str, ...]] | None = None,
 ) -> str:
+    """Wybiera zestaw cech na walidacji z przeszłości (bufor H między uczeniem a walidacją).
+
+    Domyślnie zostaje „σ”; inny zestaw wygrywa tylko przy poprawie log-loss o więcej niż 0,1%.
+    """
     specs = SPECS if specs is None else specs
     val = (origin + H <= tau) & (origin > tau - H - val_days)
     fit = origin <= tau - H - val_days - H
@@ -368,6 +415,11 @@ def run_backtest(
     f: Features, L: float, H: int, *, step: int = 5, refit: int = 63, burn_in: int = 756,
     warmup: int = 260, val_days: int = 504, ridge: float = 1.0, har: Array | None = None,
 ) -> Backtest:
+    """Backtest walk-forward modelu MASZYNA (zestaw cech wybierany na walidacji) i benchmarków (klimatologia, GBM z notatki, logit σ).
+
+    Dni prognozy co `step` sesji od `warmup`; pierwsze prognozy po `burn_in`; przeuczenie co `refit` sesji
+    na wierszach z t + H ≤ τ. Wszystkie modele są oceniane na tych samych wierszach.
+    """
     T, K = f.logp.shape
     D = float(drawdown_depth(L))
     origins = np.arange(warmup, T - H, step)
@@ -429,6 +481,7 @@ def run_backtest(
 
 
 def format_backtest(bt: Backtest) -> str:
+    """Tekstowa tabela wyników jednego zadania i porównania MASZYNA vs benchmarki."""
     sc = bt.scores()
     lines = [f"  Zadanie: obsunięcie ≥ {bt.L:.0%} w ciągu {bt.H} sesji — {bt.y.size} prognoz "
              f"({bt.dates.min().year}–{bt.dates.max().year}), częstość zdarzeń {bt.y.mean():.1%}",
@@ -448,5 +501,6 @@ def format_backtest(bt: Backtest) -> str:
 
 
 def verdict_of(c: dict) -> str:
+    """Werdykt z przedziału 95%: „LEPSZA”, „GORSZA” albo „bez istotnej różnicy”."""
     lo, hi = c["ci95"]
     return "LEPSZA" if lo > 0 else ("GORSZA" if hi < 0 else "bez istotnej różnicy")
