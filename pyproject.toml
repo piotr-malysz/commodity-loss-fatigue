@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "zmeczenie"
+name = "market-fatigue"
 version = "1.0.0"
-description = "Test notatki o zmęczeniu materiału rynkowego: krzywa Wöhlera, prognoza obsunięć, spread fazowy"
+description = "Testing materials-fatigue hypotheses on equity markets: Wöhler curve, drawdown forecasting, phase spread"
 requires-python = ">=3.10"
 license = {text = "MIT"}
 dependencies = ["numpy>=1.24", "pandas>=2.0", "matplotlib>=3.7"]
@@ -15,10 +15,10 @@ test = ["pytest>=7", "bidask"]
 data = ["yfinance"]
 
 [project.scripts]
-zmeczenie = "zmeczenie.cli:main"
+market-fatigue = "market_fatigue.cli:main"
 
 [tool.setuptools]
-packages = ["zmeczenie"]
+packages = ["market_fatigue"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

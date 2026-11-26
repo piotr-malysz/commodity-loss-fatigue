@@ -7,4 +7,4 @@ dist/
 .venv/
 venv/
 .DS_Store
-dane_rynkowe/
+market_data/

@@ -1,0 +1,39 @@
+REGISTRATION OF THE ECONOMIC TEST — written 2026-11-13, BEFORE the first run
+=============================================================================
+
+Question: does a better drawdown-risk forecast (“σ + EWMA(S_w)”) add anything to a simple risk-reduction rule —
+against σ₆₀ from closes and against “best simple volatility”?
+
+Forecasts: the same as in `robustness` (walk-forward, common rows); nothing is fitted or selected.
+Sets: development (125 stocks; the model was chosen here — descriptive result) and holdout (190 new stocks — decisive).
+
+Portfolio
+  - Decision at the close of the forecast day (every 5 sessions), held for the next 5 sessions.
+  - Universe of the day: stocks with a forecast from all models. A held stock gets weight 1/|universe|,
+    an excluded one goes to cash (0%). No leverage and no shifting of weight to other stocks.
+  - Daily return = Σ wᵢ·(e^{rᵢ} − 1); no quote on a given day = cash.
+  - Cost: 10 bp of the value of each transaction (Σ|Δw| at each rebalancing).
+  - Evaluation period: from the 52nd rebalancing after the first forecast (one year of history for the time
+    threshold), common to all.
+
+Rules (parameters fixed now, no tuning)
+  R1 “cutoff 20%”      — each day exclude the 20% of stocks with the highest p̂ (constant exposure 80%).
+                          Sensitivity: 10% and 30%.
+  R2 “time threshold”  — exclude a stock when p̂ > the 80th percentile of the model's OWN forecasts from earlier days
+                          (expanding window, past only); exposure varies over time.
+
+Compared forecasts: hold all, logit σ (σ₆₀), HAR-RV with range, best simple volatility,
+σ + EWMA(S_w), best + S_w.
+
+Metrics: annual return, annual volatility, gross and net Sharpe (rf = 0), portfolio max drawdown,
+share of avoided drawdowns (excluded events / all events), lift (= that share / share of excluded positions),
+annual turnover, break-even cost (the cost at which the advantage disappears).
+
+PRIMARY TEST (holdout set, task L = 10%, H = 21 — the largest log-loss gain):
+  Δ net Sharpe “σ + EWMA(S_w)” − “logit σ” under rules R1 and R2;
+  interval from a block bootstrap over days (blocks of 63 sessions), level 97.5% (Bonferroni over 2 rules).
+  “Economic significance” = interval > 0 under at least one rule and < 0 under none.
+Second test (same form): against “best simple volatility”.
+Descriptive (95% CI): Δ share of avoided drawdowns, the other tasks, R1 10%/30%, the development set.
+
+(Translated from Polish on 2026-11-26; content unchanged.)

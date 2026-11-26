@@ -1,12 +1,12 @@
 import numpy as np
 import pytest
 
-from zmeczenie import dane, spread
+from market_fatigue import data, spread
 
 
 @pytest.fixture(scope="module")
 def wide():
-    return dane.synthetic_panel(40, 800, seed=3, spread_median=0.01, spread_dispersion=0.0,
+    return data.synthetic_panel(40, 800, seed=3, spread_median=0.01, spread_dispersion=0.0,
                                 jump_rate=0, return_spread=True)
 
 

@@ -1,0 +1,38 @@
+PHASE SPREAD S_w IN OTHER FORMULAS — SEARCH AND CONFIRMATION
+
+Protocol: search on the development set → one variant chosen by a rule fixed in advance →
+one-off confirmation on NEW stocks (Bonferroni over 3 tasks). Registration: registration.txt.
+
+1. Search (15 variants, log-loss gain vs “logit σ”; wins/losses = significant at 95%):
+H                             21      63     126    mean  wins  losses
+variant                                                               
+σ + EWMA(S_w)            +0.0143 +0.0088 +0.0078 +0.0103     2       0
+σ + HAR(S_w)             +0.0160 +0.0080 +0.0047 +0.0096     2       0
+σ + |S_w| (robust)       +0.0159 +0.0086 +0.0039 +0.0095     2       0
+σ + σ_Sw + S_w regime    +0.0137 +0.0073 +0.0071 +0.0094     2       0
+σ + |S_w| + HAR(S_w)     +0.0146 +0.0076 +0.0019 +0.0080     2       0
+σ + HAR(S_w from AR)     +0.0162 +0.0067 +0.0008 +0.0079     2       0
+σ + σ_Sw                 +0.0058 +0.0047 +0.0044 +0.0049     1       0
+σ² + σ_Sw² + interaction +0.0048 +0.0028 +0.0072 +0.0049     1       0
+σ_Sw instead of σ        +0.0048 +0.0027 +0.0066 +0.0047     0       0
+σ + σ_Sw + vol. time     +0.0081 +0.0031 +0.0003 +0.0038     1       0
+σ + theory(σ_Sw)         +0.0046 +0.0023 +0.0017 +0.0029     0       0
+theory(σ_Sw)             +0.0001 -0.0028 +0.0016 -0.0004     0       0
+σ + S_w volatility time  +0.0020 -0.0017 -0.0044 -0.0014     0       0
+σ + Miner(S_w)           +0.0145 +0.0044 -0.0276 -0.0029     1       0
+σ + Laplace(S_w) 1–66    +0.0098 -0.0025 -0.0316 -0.0081     0       1
+
+2. Chosen variant: “σ + EWMA(S_w)” = logit on ln σ₆₀ and ½·ln EWMA(|S_w|², τ = 22).
+
+3. Confirmation on new stocks (98.33% interval):
+   L = 10%, H =  21: gain +1.48%  [+0.0032; +0.0103]  → significantly better   (n = 178331)
+   L = 10%, H =  63: gain +0.96%  [+0.0013; +0.0115]  → significantly better   (n = 176778)
+   L = 20%, H = 126: gain +0.69%  [-0.0017; +0.0100]  → tie   (n = 174257)
+   VERDICT: BEATS THE BENCHMARK
+
+4. Where the gain comes from (diagnostics after registration, does not change the verdict), holdout set:
+   H =  21: S_w over recent return volatility +0.96% [+0.0023; +0.0062];  S_w vs Parkinson (H/L) -0.32% [-0.0033; +0.0004]
+   H =  63: S_w over recent return volatility +0.60% [+0.0009; +0.0067];  S_w vs Parkinson (H/L) -0.22% [-0.0044; +0.0016]
+   H = 126: S_w over recent return volatility +0.44% [-0.0015; +0.0066];  S_w vs Parkinson (H/L) -0.39% [-0.0077; +0.0031]
+   Conclusion: S_w carries information about the intraday range (H/L) — that is why it beats σ from returns;
+   the e^{iπ/4} rotation and tanh are informationally neutral, and the classic Parkinson estimator works just as well.

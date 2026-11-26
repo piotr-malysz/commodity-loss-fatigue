@@ -3,8 +3,8 @@ import dataclasses
 import numpy as np
 import pytest
 
-from zmeczenie import dane, wohler
-from zmeczenie.dane import SegmentStack
+from market_fatigue import data, wohler
+from market_fatigue.data import SegmentStack
 
 
 def _stack(*paths):
@@ -67,8 +67,8 @@ def test_basquin_slope_two_on_driftless_brownian_motion():
 
 
 def test_bootstrap_ci_contains_estimate():
-    p = dane.synthetic_panel(30, 1000, seed=2)
-    stack = dane.stack_segments(p, dane.segment_panel(p, {}))
+    p = data.synthetic_panel(30, 1000, seed=2)
+    stack = data.stack_segments(p, data.segment_panel(p, {}))
     eps = wohler.extract_episodes(stack, 0.1)
     fit = wohler.fit_basquin(eps)
     lo, hi, ms = wohler.bootstrap_m(eps, n_boot=60)
@@ -76,8 +76,8 @@ def test_bootstrap_ci_contains_estimate():
 
 
 def test_gbm_benchmark_preserves_geometry():
-    p = dane.synthetic_panel(10, 300, seed=1)
-    stack = dane.stack_segments(p, dane.segment_panel(p, {}))
+    p = data.synthetic_panel(10, 300, seed=1)
+    stack = data.stack_segments(p, data.segment_panel(p, {}))
     sim = wohler.simulate_gbm_like(stack, 0.0, np.random.default_rng(0))
     assert np.array_equal(np.isnan(sim.logp), np.isnan(stack.logp))
     assert np.allclose(np.nanstd(sim.returns, axis=0), np.nanstd(stack.returns, axis=0), rtol=0.15)
