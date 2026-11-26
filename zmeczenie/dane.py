@@ -277,7 +277,7 @@ def synthetic_panel(
     start: str = "2013-02-08",
     return_spread: bool = False,
 ) -> Panel | tuple[Panel, NDArray[np.float64]]:
-    """Panel syntetyczny: czynnik rynkowy i idiosynkratyczny z GARCH-em, skoki, ścieżki śróddzienne i znany spread kwotowań (do testów i `demo`)."""
+    """Panel syntetyczny: czynnik rynkowy i idiosynkratyczny z GARCH-em, skoki, ścieżki śróddzienne i znany spread kwotowań (do testów)."""
     rng = np.random.default_rng(seed)
     T, K, n, s = n_days, n_tickers, intraday_steps, overnight_share
     mu = mu_annual / 252
