@@ -1,3 +1,5 @@
+"""Całki ze spreadem fazowym S_w w różnych jądrach (Laplace, Paul, DOG, Haar, Morlet) i ich backtest wobec σ₆₀."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -19,6 +21,7 @@ def scales_for(H: int) -> list[float]:
 
 
 def phase_spread(panel: Panel, segmentation: Segmentation, *, rotate: bool = True, tanh: bool = True) -> tuple[NDArray, NDArray]:
+    """Szereg S_w z momentów CS; `rotate` i `tanh` pozwalają wyłączyć obrót e^{iπ/4} i nieliniowość."""
     pairs = segmentation.pair_mask(panel.shape)
     beta, gamma = cs_moments(panel.high, panel.low, panel.close, overnight=True, valid=pairs)
     with np.errstate(invalid="ignore"):
@@ -31,12 +34,14 @@ def phase_spread(panel: Panel, segmentation: Segmentation, *, rotate: bool = Tru
 
 
 def parkinson_sigma(panel: Panel, w: int = 60) -> Array:
+    """Zmienność Parkinsona z okna `w` sesji."""
     with np.errstate(divide="ignore", invalid="ignore"):
         hl = np.log(panel.high / panel.low) ** 2
     return np.sqrt(rolling_mean(hl, w, min_count=w // 2) / (4 * np.log(2)))
 
 
 def integral_features(S: NDArray, alive: NDArray, H: int, kind: str, *, causal: bool = True) -> dict[str, Array]:
+    """Cechy z przyczynowej całki S_w danym jądrem w skalach zależnych od H: log-energia i składowa wzdłuż osi obrotu."""
     periods = scales_for(H)
     W, c = falki.integral_transform(S, periods, kind, causal=causal)
     out: dict[str, Array] = {}
@@ -94,6 +99,7 @@ def run_integrals_backtest(
 
 
 def rotation_check(panel: Panel, segmentation: Segmentation, H: int = 63, kind: str = "paul") -> dict:
+    """Czy obrót e^{iπ/4} i tanh coś zmieniają: korelacje cech S_w z cechami samego α, udział nieliniowości, mediana |α|."""
     S, ok = phase_spread(panel, segmentation)
     A, _ = phase_spread(panel, segmentation, rotate=False, tanh=False)
     alive = ok | np.isfinite(panel.close)

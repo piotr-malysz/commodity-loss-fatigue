@@ -1,3 +1,9 @@
+"""Interfejs wiersza poleceń: podkomendy `maszyna`, `fazowy`, `odpornosc`, `ekonomia`, `faza`,
+`faza-potwierdz`, `morlet`, `calki` i starsze (`wohler`, `pole`, `portfel`, `wszystko`, `demo`).
+
+Każda podkomenda wczytuje dane, uruchamia odpowiedni moduł i zapisuje raport do własnego katalogu `wyniki_*`.
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -236,6 +242,7 @@ def run_fazowy(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Parsuje argumenty i uruchamia wybraną podkomendę; zwraca kod wyjścia procesu."""
     ap = argparse.ArgumentParser(prog="python -m zmeczenie")
     sub = ap.add_subparsers(dest="cmd", required=True)
     fz = sub.add_parser("fazowy", help="spread fazowy w innych wzorach: szukanie + potwierdzenie na nowych spółkach")

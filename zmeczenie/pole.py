@@ -1,3 +1,9 @@
+"""Pole płynności ψ = m·e^{iφ} z notatki: amplituda to indeks spreadu, faza — faza cyklu ceny.
+
+Moduł liczy indeks spreadu rynku (AR, CS albo EDGE), pole, analizę lead-lag w falkach Morleta oraz
+„forensykę” estymatorów spreadu. Wynik w README: pole nie poprawia prognoz.
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -19,6 +25,7 @@ ESTIMATORS = ("ar", "cs", "edge")
 
 @dataclass(frozen=True)
 class LiquidityField:
+    """Pole płynności: indeks spreadu m, zwroty rynku r, standaryzowane zwroty x (prędkość) i faza φ = Σx (poziom)."""
     dates: pd.DatetimeIndex
     spread: NDArray[np.float64]
     r: NDArray[np.float64]
@@ -36,6 +43,7 @@ def _pairs(panel: Panel, segmentation: Segmentation | None) -> NDArray[np.bool_]
 
 
 def market_returns(panel: Panel, valid: NDArray[np.bool_] | None = None) -> NDArray[np.float64]:
+    """Zwroty rynku równych wag (średnia przekrojowa zwrotów ważnych par)."""
     r = panel.log_returns()[1:]
     if valid is not None:
         r = np.where(valid, r, np.nan)
@@ -44,6 +52,7 @@ def market_returns(panel: Panel, valid: NDArray[np.bool_] | None = None) -> NDAr
 
 
 def spread_index(panel: Panel, estimator: str = "ar", valid: NDArray[np.bool_] | None = None) -> NDArray[np.float64]:
+    """Przekrojowy indeks spreadu wybranym estymatorem."""
     o, h, l, c = panel.open, panel.high, panel.low, panel.close
     if estimator == "ar":
         return abdi_ranaldo_aggregated(h, l, c, valid=valid)
@@ -57,6 +66,7 @@ def spread_index(panel: Panel, estimator: str = "ar", valid: NDArray[np.bool_] |
 def build_field(
     panel: Panel, segmentation: Segmentation | None = None, *, estimator: str = "ar", lam: float = 0.94,
 ) -> LiquidityField:
+    """Buduje pole: x = r/σ_EWMA (wycentrowane), φ = skumulowane x, ψ = m·e^{iφ}."""
     valid = _pairs(panel, segmentation)
     m = spread_index(panel, estimator, valid)
     r = market_returns(panel, valid)
@@ -71,6 +81,7 @@ def build_field(
 
 @dataclass(frozen=True)
 class LeadLag:
+    """Spójność fazowa w falkach i opóźnienia między spreadem a prędkością / poziomem ceny."""
     vs_velocity: PhaseCoherence
     vs_level: PhaseCoherence
     scalogram: CWT
@@ -104,6 +115,7 @@ def lead_lag(
     field: LiquidityField, periods: NDArray | None = None, *, n_surrogates: int = 100, seed: int = 0,
     fc: float = 1.0, fb: float = 2.0,
 ) -> LeadLag:
+    """Spójność fazowa spreadu z prędkością (x) i poziomem (φ) ceny w skalach falkowych; progi istotności z surogatów fazowych."""
     periods = default_periods(field.spread.size) if periods is None else np.asarray(periods)
     kw = dict(n_surrogates=n_surrogates, seed=seed, fc=fc, fb=fb)
     return LeadLag(
@@ -119,6 +131,7 @@ def _corr(a: NDArray, b: NDArray) -> float:
 
 
 def estimator_forensics(panel: Panel, segmentation: Segmentation | None = None) -> dict:
+    """Porównanie estymatorów spreadu: korelacja ze stresem rynku (|r_rynku|), udział ujemnych α, wpływ przycinania do zera i poziomy spreadu."""
     valid = _pairs(panel, segmentation)
     o, h, l, c = panel.open, panel.high, panel.low, panel.close
     stress = np.abs(market_returns(panel, valid))

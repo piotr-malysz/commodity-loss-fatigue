@@ -5,6 +5,57 @@ spółkach S&P 500 z lat 2005–2026; jednorazowe potwierdzenie na 321 świeżyc
 Całość jest połączona w jedną maszynę analityczną: dane → diagnoza → prognoza ryzyka obsunięć walk-forward →
 werdykt wobec benchmarków.
 
+## W skrócie
+
+Notatka przenosi na rynek akcji pojęcia z wytrzymałości materiałów: obsunięcie ceny to „zniszczenie”,
+zmienność to „amplituda naprężeń”, a czas do obsunięcia ma podlegać krzywej Wöhlera. Dokłada do tego „pole
+płynności” i „spread fazowy” zbudowany z estymatora Corwina–Schultza. **Większość tez się nie potwierdza.**
+Krzywa Wöhlera faktycznie jest bardziej stroma niż dla dyfuzji, ale wyjaśniają to znane fakty stylizowane
+(klasteryzacja zmienności, grube ogony). Jedyny zysk prognostyczny daje zmienność z zakresu dnia (H/L), znana
+od 1980 r. Spread fazowy — także przebudowany z fazą mierzoną — nie pokonuje HAR-RV z zakresem. Jedyny nowy,
+potwierdzony na świeżych spółkach efekt to cykl kwartalny w zakresie dnia: +0,15% log-loss przy 21 sesjach,
+kilkanaście razy mniej niż zysk samego HAR-RV i bez replikacji w latach 1990–2004. Nawet zysk ze zmienności
+z zakresu nie przekłada się w prostej regule portfelowej na mierzalną korzyść ekonomiczną.
+
+Wartością projektu jest raczej sposób sprawdzania niż wynik: walk-forward bez zaglądania w przyszłość,
+bootstrap po datach, protokoły i rejestracje zapisane przed oceną, rozłączne zbiory rozwojowe i jednorazowe
+potwierdzenia, mocne benchmarki zmienności i przełożenie wyniku na prostą regułę portfelową.
+
+![Krzywa Wöhlera rynku: czas do obsunięcia ≥ 20% w funkcji zmienności, 2875 epizodów](wyniki_maszyna/rys1_wohler.png)
+
+*Krzywa Wöhlera (125 spółek, obsunięcie ≥ 20%): dopasowanie Basquina m̂ = 2,02 [1,95; 2,11] wobec 1,85 ± 0,05
+dla GBM o tych samych zmiennościach. Mediany Kaplana–Meiera (niebieskie punkty) leżą nad medianą teorii —
+spokojne epizody żyją dłużej, niż przewiduje dyfuzja.*
+
+### In English
+
+*Market fatigue* tests a private research note that borrows fatigue-of-materials concepts (Wöhler/S–N curve,
+Basquin's law, Miner's rule) for equity drawdowns, plus a "liquidity field" and a "phase spread" built from the
+Corwin–Schultz bid–ask estimator. Data: 125 + 190 S&P 500 stocks (2005–2026) for development, 321 fresh
+S&P 500/MidCap 400 stocks for a one-off, pre-registered confirmation. **Most claims do not hold up.** The S–N
+curve is steeper than for a diffusion (m̂ = 2.02 vs 1.85 for GBM), but volatility clustering and fat tails
+explain it. The only forecasting gain over 60-day close-to-close volatility comes from intraday-range
+volatility (Parkinson 1980) and vanishes against HAR-RV with ranges. A quarterly earnings cycle in daily
+ranges adds +0.15% log-loss at a 21-day horizon on fresh stocks, but does not replicate in 1990–2004. Even the
+range-volatility gain brings no measurable economic benefit in a simple risk-cutting portfolio rule. The repository is mainly an example of the testing
+discipline: walk-forward models without look-ahead (covered by tests), date-clustered block bootstrap,
+protocols and registrations written before evaluation, disjoint development sets, strong volatility
+benchmarks. Code, comments and reports are in Polish.
+
+## Co testuję — tezy notatki
+
+Notatka (nie jest częścią repozytorium) składa się z części głównej i trzech „kartek”. Testowane tezy:
+
+- **Krzywa Wöhlera i reguła Minera.** Czas do obsunięcia o L zależy od zmienności σ jak żywotność materiału od
+  amplitudy naprężeń: N = C·σ^{−m} (prawo Basquina). Dla dyfuzji bez dryfu N = D²/σ², czyli m = 2; notatka
+  podaje krzywą bardziej stromą niż dla GBM (1,99 wobec 1,78) i „granicę zmęczenia” przy dodatnim dryfie. Uszkodzenia mają się sumować liniowo (reguła Minera).
+- **Przejście ciągliwo-kruche.** Nadwyżka stromości nad GBM ma rosnąć z progiem L.
+- **Pole płynności ψ = m·e^{iφ}** — amplituda to spread kwotowań, faza to faza cyklu ceny; ma wykazywać cykl
+  płynności ok. 110 sesji i poprawiać prognozy.
+- **Kartka A** — reguła dywersyfikacji N·σ_p² = 1 + (N − 1)ρ̄ i mod rynkowy.
+- **Kartka B** — spread fazowy S_w = 2·tanh(α·e^{iπ/4}/2) z α Corwina–Schultza jako nośnik informacji o ryzyku.
+- **Kartka C** — całka Morleta ze spreadu fazowego jako cecha prognostyczna.
+
 ## Najważniejsze wnioski
 
 ### Co z notatki się nie potwierdziło
@@ -157,7 +208,9 @@ i wyjaśnia, skąd bierze się π/4, ale jej moduł to znana zmienność z zakre
 przy jednym horyzoncie.
 
 ### Potwierdzenie cyklu kwartalnego na świeżych spółkach (`python -m zmeczenie faza-potwierdz --csv …`)
-Uruchomiony na prośbę, choć wariant nie spełniał reguły 2 z 3. Test zarejestrowano przed pobraniem cen
+Uruchomiony poza regułą: wariant nie spełniał reguły 2 z 3, więc według protokołu potwierdzenia nie powinno być.
+To świadome odstępstwo od protokołu (odnotowane też w `wyniki_faza/protokol.txt`), ograniczone do jedynego efektu
+powtarzalnego w obu zbiorach rozwojowych. Test zarejestrowano przed pobraniem cen
 (`wyniki_faza_potwierdzenie/rejestracja.txt`, z sumami SHA-256 kodu): jeden wariant („HAR-RV + sezon (4 kw.)”), jeden
 benchmark („HAR-RV z zakresem”), jedno zadanie (obsunięcie ≥ 10% w 21 sesji), jeden próg (przedział 95% > 0).
 
@@ -195,17 +248,22 @@ uczciwie sprawdzić tylko na nietkniętych danych, np. na latach 1990–2004 sp�
   cyklu kwartalnego. Nietknięte zostają lata 1990–2004 spółek A i B.
 - Zbiór C pochodzi z dzisiejszych składów, a w teście 1990–2004 obejmuje tylko spółki notowane nieprzerwanie od 1990 r.
   Obciążenie przeżycia jest tam jeszcze silniejsze niż w latach 2005–2026.
+- **Daty rejestracji nie wynikają z historii Gita.** Repozytorium opublikowano jednym commitem już po wszystkich
+  analizach, więc kolejność „rejestracja → wynik” poświadczają tylko daty w plikach i sumy SHA-256 kodu, nie
+  niezależny znacznik czasu. Kolejne testy (np. lata 1990–2004 spółek A i B) będą rejestrowane osobnym commitem
+  przed uruchomieniem.
 
 ## Uruchomienie
 
 ```bash
-pip install -e ".[test]"
+pip install -e ".[test,data]"
 ```
 
 Dane rynkowe nie są w repozytorium (licencja Yahoo Finance, pliki do 228 MB); katalog `dane_rynkowe/` tworzą
 poniższe komendy. Ceny skorygowane pobrane później mogą się nieznacznie różnić od użytych w wynikach.
 
-Dane z Yahoo Finance (wymaga `pip install yfinance`): 125 spółek rozwojowych i VIX, potem 190 spółek potwierdzających:
+Dane z Yahoo Finance (`yfinance`, instalowany z opcją `data`): 125 spółek rozwojowych i VIX, potem 190 spółek
+potwierdzających:
 
 ```bash
 python pobierz_dane.py
@@ -239,8 +297,9 @@ python -m zmeczenie faza --csv dane_rynkowe/sp_large.csv --csv2 dane_rynkowe/sp_
 
 Jednorazowe potwierdzenie cyklu kwartalnego na świeżych spółkach (lista ustalona przed pobraniem cen, rejestracja
 w `wyniki_faza_potwierdzenie/`). Pierwsza komenda pobiera ceny, druga liczy test i sprawdza sumy kodu z rejestracji.
-Po usunięciu komentarzy i docstringów z kodu (26.11.2026) sumy bajtowe się zmieniły, więc kontrola przyjmuje też
-identyczne drzewo składni bez docstringów (`sumy_ast.txt`, policzone z wersji zarejestrowanej):
+Kod był po rejestracji edytowany wyłącznie w komentarzach i docstringach (26.11.2026: usunięte, potem dopisane
+nowe), więc sumy bajtowe się zmieniły. Kontrola przyjmuje też identyczne drzewo składni bez docstringów
+(`sumy_ast.txt`, policzone z wersji zarejestrowanej) i odrzuca każdą zmianę samego kodu:
 
 ```bash
 python pobierz_dane.py --zestaw swiezy --od 1990-01-01 --do 2026-11-11 --vix "" --plik dane_rynkowe/sp_swieze.csv
@@ -334,3 +393,13 @@ pytest
 - zgodność rozkładu z dokładnym szeregiem i z Monte Carlo przy dziennym próbkowaniu;
 - dwustronna całka z notatki zależy od przyszłości, przyczynowa — nie;
 - EDGE zgodny co do bitu z pakietem `bidask`; Yang–Zhang zgodny ze zmiennością z zamknięć na danych bez spreadu.
+
+## Odtwarzalność
+
+Wszystkie liczby w tym
+README można odtworzyć komendami z sekcji „Uruchomienie”, a testy sprawdzają m.in. brak zaglądania
+w przyszłość w całym potoku.
+
+## Licencja
+
+MIT — zob. [LICENSE](LICENSE). Dane rynkowe nie są objęte licencją repozytorium (patrz „Uruchomienie”).
