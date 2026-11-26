@@ -1,3 +1,9 @@
+"""Szukanie formy spreadu fazowego S_w = 2·tanh(α·e^{iπ/4}/2), która poprawia prognozę obsunięć.
+
+Każda próba trafia do dziennika (`dziennik.csv`). Wybór zwycięzcy odbywa się na zbiorze rozwojowym według
+reguły zapisanej z góry, a potwierdzenie — jednorazowo na nowych spółkach z poprawką Bonferroniego.
+"""
+
 from __future__ import annotations
 
 import csv
@@ -21,6 +27,7 @@ ROT = np.exp(1j * np.pi / 4)
 
 
 def _phase(x: Array) -> NDArray:
+    """Spread fazowy S_w = 2·tanh(x·e^{iπ/4}/2) — stała faza, odwracalna funkcja x."""
     return 2.0 * np.tanh(x * ROT / 2.0)
 
 
@@ -29,16 +36,19 @@ def _ewm(a: Array, tau: float) -> Array:
 
 
 def pairs_full(pairs: NDArray) -> NDArray:
+    """Maska par rozszerzona do kalendarza panelu (pierwszy wiersz False)."""
     return np.vstack([np.zeros((1, pairs.shape[1]), bool), pairs])
 
 
 @dataclass
 class Bank:
+    """Bank cech zbudowanych na S_w (i benchmarkach) oraz sam zespolony szereg S_w."""
     cols: dict[str, Array]
     S: NDArray
 
 
 def build_bank(panel: Panel, segmentation: Segmentation, f: Features) -> Bank:
+    """Liczy wszystkie cechy S_w używane w rundach szukania: EWMA, HAR, |S_w|, wersja AR, czas zmiennościowy itd."""
     pairs = segmentation.pair_mask(panel.shape)
     beta, gamma = cs_moments(panel.high, panel.low, panel.close, overnight=True, valid=pairs)
     with np.errstate(invalid="ignore"):
@@ -112,6 +122,7 @@ DIAGNOSTICS: dict[str, tuple[str, tuple[str, ...]]] = {
 
 
 def _miner(bank: Bank, H: int, D: float) -> Array:
+    """Cecha Minera dla S_w: ln(Σ|S_w|² z H sesji / D²)."""
     e = np.abs(bank.S) ** 2
     s = rolling_mean(e, H, min_count=H // 2) * H
     with np.errstate(divide="ignore"):
@@ -120,6 +131,7 @@ def _miner(bank: Bank, H: int, D: float) -> Array:
 
 def _theory_logit(Xf: Array, yf: Array, Xt: Array, H: int, D: float, mu_f: Array, mu_t: Array,
                   ln_s60_f: Array) -> tuple[Array, Array]:
+    """Logit prawdopodobieństwa z teorii pierwszego przejścia przy σ kalibrowanej regresją ln σ₆₀ na cesze S_w."""
     A = np.column_stack([np.ones(len(Xf)), Xf[:, -1]])
     b = np.linalg.lstsq(A, ln_s60_f, rcond=None)[0]
 
@@ -134,6 +146,11 @@ def evaluate(
     f: Features, bank: Bank, L: float, H: int, specs: dict[str, tuple[str, tuple[str, ...]]], *,
     step: int = 5, refit: int = 63, burn_in: int = 756, warmup: int = 260, ridge: float = 1.0,
 ) -> Backtest:
+    """Backtest walk-forward dowolnego słownika wariantów `specs` na wspólnych wierszach.
+
+    Wariant „logit” to regresja logistyczna na podanych kolumnach; wariant „teoria” przepuszcza cechę przez
+    rozkład czasu do obsunięcia. Benchmarki „klimatologia” i „logit σ” są liczone zawsze.
+    """
     T, K = f.logp.shape
     D = float(drawdown_depth(L))
     origins = np.arange(warmup, T - H, step)
@@ -177,6 +194,7 @@ def evaluate(
 
 
 def log_round(path: Path, runda: str, zbior: str, bts: list[Backtest], specs: dict) -> list[dict]:
+    """Dopisuje wyniki rundy do dziennika prób (CSV) i zwraca wiersze."""
     rows = []
     for bt in bts:
         for name in specs:
@@ -198,6 +216,7 @@ TASKS = ((0.10, 21), (0.10, 63), (0.20, 126))
 
 
 def confirm(bts: list[Backtest], model: str = WINNER) -> tuple[bool, list[dict]]:
+    """Reguła potwierdzenia na nowych spółkach: zwycięzca istotnie lepszy od „logit σ” (Bonferroni na zadania)."""
     level = 1 - 0.05 / len(bts)
     res = [dict(L=b.L, H=b.H, **b.compare(model, "logit σ", level=level)) for b in bts]
     wins = sum(r["ci95"][0] > 0 for r in res)
@@ -234,6 +253,7 @@ def format_full(dev_rows: list[dict], hold_bts: list[Backtest], hold_rows: list[
 
 
 def run_full(dev_csv: str, hold_csv: str, out: str = "wyniki_szukanie", log=print) -> tuple[bool, str]:
+    """Całe szukanie: rundy na zbiorze rozwojowym, wybór zwycięzcy, jednorazowe potwierdzenie, raport."""
     from . import dane, prognoza, wykresy
     out_p = Path(out)
     journal = out_p / "dziennik_powtorka.csv"
@@ -268,6 +288,7 @@ def run_full(dev_csv: str, hold_csv: str, out: str = "wyniki_szukanie", log=prin
 
 
 def summarize(rows: list[dict]) -> pd.DataFrame:
+    """Zestawienie dziennika: średni zysk i liczba istotnych wygranych dla każdego wariantu."""
     df = pd.DataFrame(rows)
     df["istotnie_lepszy"] = df["ci_lo"] > 0
     df["istotnie_gorszy"] = df["ci_hi"] < 0

@@ -1,3 +1,10 @@
+"""Dane wejściowe: panel OHLC (daty × spółki), cięcie szeregów na ciągłe segmenty, panel syntetyczny.
+
+Segmentacja usuwa błędne odczyty (jednodniowy spadek z szybkim powrotem) i tnie szeregi w znanych zdarzeniach
+korporacyjnych (spin-off), żeby zwroty i obsunięcia nie przechodziły przez sztuczne luki. Wszystkie dalsze
+moduły liczą zwroty tylko w obrębie jednego segmentu (`Segmentation.pair_mask`).
+"""
+
 from __future__ import annotations
 
 import warnings
@@ -20,6 +27,7 @@ DEFAULT_EVENTS: dict[str, tuple[str, ...]] = {
 
 @dataclass(frozen=True)
 class Panel:
+    """Panel cen: tablice `open/high/low/close` o kształcie (sesje, spółki); brak notowania = NaN."""
     dates: pd.DatetimeIndex
     tickers: NDArray[np.str_]
     open: NDArray[np.float64]
@@ -42,17 +50,20 @@ class Panel:
             return np.log(self.close)
 
     def log_returns(self) -> NDArray[np.float64]:
+        """Logarytmiczne zwroty z zamknięć; pierwszy wiersz NaN. Nie uwzględnia segmentacji."""
         lc = self.log_close()
         r = np.full_like(lc, np.nan)
         r[1:] = lc[1:] - lc[:-1]
         return r
 
     def masked(self, keep: NDArray[np.bool_]) -> "Panel":
+        """Kopia panelu z cenami zastąpionymi przez NaN tam, gdzie `keep` jest fałszywe."""
         f = {n: np.where(keep, getattr(self, n), np.nan) for n in FIELDS}
         return Panel(self.dates, self.tickers, **f)
 
 
 def _sanitize(p: Panel) -> Panel:
+    """Zamienia ceny niedodatnie na NaN, a dla świec niespójnych (H poniżej O/C/L itp.) zeruje O, H, L."""
     o, h, l, c = (np.where(getattr(p, n) > 0, getattr(p, n), np.nan) for n in FIELDS)
     tol = 1e-9
     with np.errstate(invalid="ignore"):
@@ -62,6 +73,10 @@ def _sanitize(p: Panel) -> Panel:
 
 
 def load_csv(path: str | Path, ticker_col: str | None = None) -> Panel:
+    """Wczytuje długi CSV (date, ticker/name/symbol, open, high, low, close) do `Panel`.
+
+    Duplikaty (data, spółka) — zostaje ostatni wiersz. Wynik przechodzi przez `_sanitize`.
+    """
     df = pd.read_csv(path)
     df.columns = [str(c).strip().lower() for c in df.columns]
     tcol = (ticker_col or "").lower() or next((c for c in ("name", "ticker", "symbol") if c in df.columns), None)
@@ -77,6 +92,7 @@ def load_csv(path: str | Path, ticker_col: str | None = None) -> Panel:
 
 
 def load_series(path: str | Path, dates: pd.DatetimeIndex, column: str = "close", max_gap: int = 3) -> NDArray[np.float64]:
+    """Wczytuje pojedynczy szereg (np. VIX) i dopasowuje go do `dates`, dociągając braki najwyżej o `max_gap` sesji."""
     df = pd.read_csv(path)
     df.columns = [str(c).strip().lower() for c in df.columns]
     s = pd.Series(df[column].to_numpy(float), index=pd.to_datetime(df["date"])).sort_index()
@@ -85,6 +101,7 @@ def load_series(path: str | Path, dates: pd.DatetimeIndex, column: str = "close"
 
 
 def load_events(path: str | Path) -> dict[str, tuple[str, ...]]:
+    """Wczytuje listę zdarzeń korporacyjnych (ticker, date), w których szereg ma być przecięty."""
     df = pd.read_csv(path)
     df.columns = [str(c).strip().lower() for c in df.columns]
     out: dict[str, list[str]] = {}
@@ -95,6 +112,7 @@ def load_events(path: str | Path) -> dict[str, tuple[str, ...]]:
 
 @dataclass(frozen=True)
 class Segment:
+    """Ciągły fragment szeregu jednej spółki: wiersze [start, stop) kolumny `ticker`."""
     ticker: int
     start: int
     stop: int
@@ -106,18 +124,21 @@ class Segment:
 
 @dataclass
 class Segmentation:
+    """Wynik cięcia panelu: segmenty oraz dziennik usuniętych odczytów, cięć i kandydatów do przejrzenia."""
     segments: list[Segment]
     bad_prints: list[tuple[str, pd.Timestamp]] = field(default_factory=list)
     event_cuts: list[tuple[str, pd.Timestamp]] = field(default_factory=list)
     candidates: list[tuple[str, pd.Timestamp, float]] = field(default_factory=list)
 
     def ids(self, shape: tuple[int, int]) -> NDArray[np.int64]:
+        """Macierz (sesje, spółki) z numerem segmentu albo −1 poza segmentami."""
         out = np.full(shape, -1, dtype=np.int64)
         for j, s in enumerate(self.segments):
             out[s.start : s.stop, s.ticker] = j
         return out
 
     def pair_mask(self, shape: tuple[int, int]) -> NDArray[np.bool_]:
+        """Maska (sesje−1, spółki): True, gdy sesje t i t+1 leżą w tym samym segmencie (zwrot jest ważny)."""
         ids = self.ids(shape)
         return (ids[:-1] >= 0) & (ids[:-1] == ids[1:])
 
@@ -132,6 +153,15 @@ def segment_panel(
     min_length: int = 60,
     candidate_jump: float = 0.30,
 ) -> Segmentation:
+    """Tnie panel na ciągłe segmenty.
+
+    Błędny odczyt: ruch o co najmniej `bad_drop`, który następnego dnia odwraca się w co najmniej `bad_recovery`,
+    przy rynku poruszającym się o mniej niż połowę tego ruchu, i — gdy znane jest otwarcie — odwrócony już
+    w luce nocnej. Taki dzień jest usuwany; prawdziwe krachy z odbiciem (wspólne z rynkiem lub bez odwrócenia
+    na otwarciu) zostają. Zdarzenie z `events` tnie szereg w dniu największego |r| w oknie ±`event_window`
+    sesji. Ruchy większe niż `candidate_jump` trafiają na listę kandydatów do przejrzenia.
+    Segmenty krótsze niż `min_length` są odrzucane.
+    """
     events = DEFAULT_EVENTS if events is None else events
     lc = panel.log_close()
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -191,6 +221,7 @@ def segment_panel(
 
 @dataclass(frozen=True)
 class SegmentStack:
+    """Log-ceny segmentów jako kolumny wyrównane do początku (wiersz 0 = start segmentu), dopełnione NaN."""
     logp: NDArray[np.float64]
     ticker: NDArray[np.int64]
     length: NDArray[np.int64]
@@ -205,6 +236,7 @@ class SegmentStack:
 
 
 def stack_segments(panel: Panel, segmentation: Segmentation) -> SegmentStack:
+    """Układa segmenty panelu w `SegmentStack` — wejście analizy epizodów obsunięć."""
     segs = segmentation.segments
     if not segs:
         raise ValueError("Brak segmentów — za krótkie szeregi albo zbyt agresywne cięcie.")
@@ -245,6 +277,7 @@ def synthetic_panel(
     start: str = "2013-02-08",
     return_spread: bool = False,
 ) -> Panel | tuple[Panel, NDArray[np.float64]]:
+    """Panel syntetyczny: czynnik rynkowy i idiosynkratyczny z GARCH-em, skoki, ścieżki śróddzienne i znany spread kwotowań (do testów)."""
     rng = np.random.default_rng(seed)
     T, K, n, s = n_days, n_tickers, intraday_steps, overnight_share
     mu = mu_annual / 252
@@ -282,6 +315,7 @@ def synthetic_panel(
 
 
 def inject_artifacts(panel: Panel, seed: int = 1) -> tuple[Panel, dict[str, tuple[str, ...]]]:
+    """Wstawia jeden błędny odczyt (−30% na jeden dzień) i jedno zdarzenie (trwały spadek o 40%); zwraca panel i zdarzenie."""
     rng = np.random.default_rng(seed)
     T, K = panel.shape
     f = {n: getattr(panel, n).copy() for n in FIELDS}

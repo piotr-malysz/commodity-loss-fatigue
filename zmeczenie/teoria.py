@@ -1,3 +1,10 @@
+"""Teoria pierwszego przejścia dla obsunięć logarytmicznej ceny w modelu dyfuzji (GBM).
+
+Obsunięcie L (np. 10%) odpowiada głębokości D = −ln(1 − L) w log-cenie. Moduł daje średni czas do obsunięcia,
+pełny rozkład tego czasu (przez odwrócenie transformaty Laplace'a metodą Talbota), kwantyle i korektę
+dyskretnego monitoringu Broadiego–Glassermana–Kou.
+"""
+
 from __future__ import annotations
 
 import numpy as np
@@ -7,6 +14,7 @@ TRADING_DAYS = 252
 
 
 def drawdown_depth(L: ArrayLike) -> NDArray[np.float64]:
+    """Głębokość obsunięcia w log-cenie: D = −ln(1 − L) dla L ∈ (0, 1)."""
     L = np.asarray(L, dtype=float)
     if np.any((L <= 0) | (L >= 1)):
         raise ValueError("Obsunięcie L musi leżeć w (0, 1).")
@@ -14,6 +22,7 @@ def drawdown_depth(L: ArrayLike) -> NDArray[np.float64]:
 
 
 def _excess_factor(x: NDArray[np.float64]) -> NDArray[np.float64]:
+    """Funkcja (eˣ − 1 − x)/(x²/2) ze stabilnym rozwinięciem Taylora przy |x| < 10⁻³."""
     x = np.asarray(x, dtype=float)
     out = np.empty_like(x)
     small = np.abs(x) < 1e-3
@@ -26,6 +35,10 @@ def _excess_factor(x: NDArray[np.float64]) -> NDArray[np.float64]:
 
 
 def expected_drawdown_time(sigma: ArrayLike, D: ArrayLike, mu: ArrayLike = 0.0) -> NDArray[np.float64]:
+    """Średni czas do pierwszego obsunięcia o głębokość D (w sesjach).
+
+    E[τ_D] = (D/σ)² · (e^{x} − 1 − x)/(x²/2),  x = 2μD/σ² (Taylor 1975). Dla μ = 0: E[τ_D] = (D/σ)².
+    """
     sigma = np.maximum(np.asarray(sigma, dtype=float), 1e-12)
     D = np.asarray(D, dtype=float)
     mu = np.asarray(mu, dtype=float)
@@ -38,11 +51,16 @@ DISCRETE_SHIFT = 2 * 0.5826
 
 
 def effective_depth(D: ArrayLike, sigma: ArrayLike, discrete: bool = True) -> NDArray[np.float64]:
+    """Efektywna głębokość przy dziennym monitoringu: D + 2β·σ, β = −ζ(½)/√(2π) ≈ 0,5826.
+
+    Korekta BGK działa dwukrotnie: dyskretnie obserwowane maksimum jest zaniżone, a próg zostaje przestrzelony.
+    """
     D = np.asarray(D, dtype=float)
     return D + DISCRETE_SHIFT * np.asarray(sigma, dtype=float) if discrete else D
 
 
 def drawdown_laplace(s: ArrayLike, sigma: ArrayLike, D: ArrayLike, mu: ArrayLike = 0.0) -> NDArray:
+    """Transformata Laplace'a E[e^{−sτ_D}] czasu do obsunięcia dla dyfuzji z dryfem μ (Lehoczky 1977)."""
     s = np.asarray(s)
     sigma = np.asarray(sigma, dtype=float)
     D = np.asarray(D, dtype=float)
@@ -61,6 +79,7 @@ _TALBOT_W = 1.0 + 1j * (_theta + (_theta * _cot - 1.0) * _cot)
 
 
 def drawdown_cdf(t: ArrayLike, sigma: ArrayLike, D: ArrayLike, mu: ArrayLike = 0.0) -> NDArray[np.float64]:
+    """P(τ_D ≤ t) — odwrócenie transformaty metodą stałego Talbota (Abate–Valkó 2004, M = 32)."""
     t, sigma, D, mu = np.broadcast_arrays(*(np.asarray(a, dtype=float) for a in (t, sigma, D, mu)))
     r = 2.0 * _TALBOT_M / (5.0 * np.maximum(t, 1e-12))
     s = r[..., None] * _TALBOT_NODE
@@ -74,6 +93,7 @@ def drawdown_cdf(t: ArrayLike, sigma: ArrayLike, D: ArrayLike, mu: ArrayLike = 0
 
 
 def drawdown_quantile(q: float, sigma: ArrayLike, D: ArrayLike, mu: ArrayLike = 0.0, iters: int = 60) -> NDArray:
+    """Kwantyl q czasu do obsunięcia (bisekcja na skali logarytmicznej); ∞, gdy P(τ_D < ∞) < q."""
     sigma, D, mu = np.broadcast_arrays(*(np.asarray(a, dtype=float) for a in (sigma, D, mu)))
     scale = (D / sigma) ** 2
     lo, hi = np.log(1e-4 * scale), np.log(1e4 * scale)
@@ -86,14 +106,17 @@ def drawdown_quantile(q: float, sigma: ArrayLike, D: ArrayLike, mu: ArrayLike = 
 
 
 def fatigue_limit(mu: float, D: float) -> float:
+    """„Granica zmęczenia”: σ* = √(2μD) — poniżej niej przy dodatnim dryfie średni czas do obsunięcia rośnie wykładniczo."""
     return float(np.sqrt(2.0 * mu * D)) if mu > 0 else 0.0
 
 
 def basquin_life(sigma: ArrayLike, C: float, m: float) -> NDArray[np.float64]:
+    """Prawo Basquina N = C·σ^{−m} (krzywa Wöhlera): oczekiwana „żywotność” przy amplitudzie σ."""
     return C * np.asarray(sigma, dtype=float) ** (-m)
 
 
 def ewma_sigma(r: ArrayLike, lam: float = 0.94, init_window: int = 20) -> NDArray[np.float64]:
+    """Zmienność EWMA (RiskMetrics, λ = 0,94) liczona przyczynowo; wartość w t nie używa r_t."""
     r = np.asarray(r, dtype=float)
     finite = r[np.isfinite(r)]
     if finite.size == 0:
@@ -108,6 +131,7 @@ def ewma_sigma(r: ArrayLike, lam: float = 0.94, init_window: int = 20) -> NDArra
 
 
 def miner_damage(r: ArrayLike, L: float, mu: float = 0.0, sigma: ArrayLike | None = None) -> NDArray[np.float64]:
+    """Skumulowane „uszkodzenie” Minera: Σ 1/E[τ_D(σ_t)] — reguła liniowego sumowania uszkodzeń."""
     r = np.asarray(r, dtype=float)
     s = np.abs(r) if sigma is None else np.asarray(sigma, dtype=float)
     life = expected_drawdown_time(s, drawdown_depth(L), mu)

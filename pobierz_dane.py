@@ -30,19 +30,6 @@ AMT ARE AVB BXP EQR ESS FRT IRM KIM MAA O PLD PSA REG SPG UDR VTR WELL
 """.split()
 
 
-def pobierz_vix(od: str, do: str | None, plik: str) -> None:
-    import yfinance as yf
-
-    raw = yf.download("^VIX", start=od, end=do, auto_adjust=False, progress=False)
-    close = raw["Close"]
-    if isinstance(close, pd.DataFrame):
-        close = close.iloc[:, 0]
-    out = close.dropna().rename("close").rename_axis("date").reset_index()
-    Path(plik).parent.mkdir(parents=True, exist_ok=True)
-    out.to_csv(plik, index=False)
-    print(f"VIX: {len(out)} sesji, {out['date'].min()} – {out['date'].max()} → {plik}")
-
-
 FRESH_LIST = "wyniki_faza_potwierdzenie/kandydaci.csv"
 
 
@@ -88,16 +75,10 @@ def main() -> None:
     ap.add_argument("--od", default="2005-01-01")
     ap.add_argument("--do", default=None, help="koniec (wyłącznie), np. 2026-11-11 → ostatnia sesja 2026-11-10")
     ap.add_argument("--plik", default="dane_rynkowe/sp_large.csv")
-    ap.add_argument("--vix", default="dane_rynkowe/vix.csv", help="plik na VIX (pusty napis = pomiń)")
-    ap.add_argument("--tylko-vix", action="store_true", dest="tylko_vix")
     ap.add_argument("--zestaw", choices=("rozwojowy", "potwierdzajacy", "swiezy"), default="rozwojowy",
                     help="potwierdzajacy = spółki HOLDOUT; swiezy = lista z --lista (rozłączna z oboma)")
     ap.add_argument("--lista", default=FRESH_LIST, help="CSV z kolumną ticker (dla --zestaw swiezy)")
     a = ap.parse_args()
-    if a.vix:
-        pobierz_vix(a.od, a.do, a.vix)
-    if a.tylko_vix:
-        return
     assert not set(HOLDOUT) & set(TICKERS), "zbiory muszą być rozłączne"
     if a.zestaw == "swiezy":
         tickers = pd.read_csv(a.lista)["ticker"].astype(str).tolist()

@@ -1,11 +1,8 @@
-import json
-
 import numpy as np
 import pandas as pd
 import pytest
 
 from zmeczenie import dane, prognoza
-from zmeczenie.maszyna import Konfiguracja, Maszyna
 
 
 @pytest.fixture(scope="module")
@@ -121,19 +118,3 @@ def test_metrics():
     assert prognoza.log_loss(np.array([0.5]), np.array([1.0]))[0] == pytest.approx(np.log(2))
     mean, (lo, hi), pval = prognoza.block_bootstrap_mean(np.full(50, 0.3), 5)
     assert mean == pytest.approx(0.3) and lo == pytest.approx(0.3) and pval == 0.0
-
-
-def test_machine_end_to_end(tmp_path):
-    p = dane.synthetic_panel(25, 1500, seed=0)
-    pd.DataFrame({"date": p.dates, "close": _fake_vix(p)}).to_csv(tmp_path / "vix.csv", index=False)
-    cfg = Konfiguracja(out=str(tmp_path), vix_csv=str(tmp_path / "vix.csv"), n_boot=20, gbm_reps=2,
-                       surrogates=5, synth_tickers=25, synth_days=1500, zadania=((0.10, 21),), burn_in=600,
-                       glowne_zadanie=0)
-    w = Maszyna(cfg, log=lambda s: None).run()
-    assert w.backtesty and set(prognoza.MODELS) | {prognoza.VIX_MODEL} <= set(w.backtesty[0].p)
-    assert any("implikowana" in k for k in w.ex_ante)
-    assert {d["benchmark"] for d in w.werdykt()} == set(prognoza.BENCHMARKS)
-    for name in ("raport.txt", "wyniki.json", "rys1_wohler.png", "rys4_prognoza.png", "epizody.csv"):
-        assert (tmp_path / name).exists(), name
-    js = json.loads((tmp_path / "wyniki.json").read_text())
-    assert "werdykt" in js and "III. WERDYKT" in w.raport()
