@@ -1,0 +1,70 @@
+REGISTRATION OF THE CONFIRMATION OF THE QUARTERLY-CYCLE EFFECT — written 2026-11-14
+==================================================================================
+State at the time of writing: NO prices of the fresh stocks have been downloaded and NO forecast has been computed
+on set C. Only the candidate list (candidates.csv) is fixed — from index compositions, without price data.
+(Translated from Polish on 2026-11-26; content unchanged — see the note under item 9.)
+
+1. HYPOTHESIS (one)
+   Adding the seasonal index of the quarterly cycle (features season_fwd_q4 and season_back_q4; carrier: the modulus |Z|
+   without the overnight-gap correction) to the “HAR-RV with range” benchmark lowers the log loss of the forecast of
+   a drawdown ≥ 10% within 21 sessions on stocks that were not in sets A and B.
+   Variant: “HAR-RV + season (4 q.)”. Benchmark: “HAR-RV with range”. Task: L = 10%, H = 21.
+
+2. SET C (mechanical rules, no manual selection)
+   Candidates: current compositions of the S&P 500 and S&P MidCap 400 (Wikipedia, 2026-11-14) minus the 315 stocks of
+   sets A and B; a company with several share classes enters once. In total 594 symbols (200 from the S&P 500, 394 from
+   the S&P 400) — candidates.csv.
+   A candidate enters the set if, in the test window, it:
+     a) has a closing price in at least 99% of the window's sessions,
+     b) has at most 5% of sessions with a degenerate candle (missing O, H or L; inconsistent candle; H = L).
+   A symbol that cannot be downloaded after three attempts drops out; the list of excluded symbols goes into the report.
+   No minimum number of stocks. Segmentation as for set B (no manual list of events).
+
+3. PRIMARY TEST — fresh stocks, the same window as A and B (2005-01-01 – 2026-11-10)
+   The same program as in the development report: phase_search.backtests + rows_of (walk-forward: step 5,
+   refit every 63, burn-in 756 sessions; common rows for all variants).
+   Statistic: the cell (variant “HAR-RV + season (4 q.)”, H = 21, gain against “HAR-RV with range”) —
+   relative log-loss gain with a 95% interval (block bootstrap over forecast days, block 5, 2000 draws, seed 0).
+   One test, so no multiplicity correction.
+     CONFIRMED      ⇔ lower bound of the interval > 0,
+     HARMFUL        ⇔ upper bound of the interval < 0,
+     NOT CONFIRMED  otherwise.
+
+4. DESCRIPTIVE ANALYSES (no effect on the verdict)
+   The other variants and the 63- and 126-session horizons (the whole table as in results_phase/report.txt), gain by
+   year, share of stocks with a positive gain, S&P 500 and S&P 400 stocks separately.
+
+5. SECONDARY TEST — out of time (1990-01-01 – 2004-12-31)
+   The same set C stocks that have their first quote no later than 1990-01-31 and meet conditions a) and b)
+   in this window. The years 1990–2004 were not used in any earlier analysis. Same statistic and same threshold.
+   Reported separately as “out-of-time replication: yes / no”; it does not change the verdict of the primary test.
+   Rationale: sets A, B and C cover the same years, so the primary test checks other stocks, not another period.
+
+6. WHAT THE RESULT WILL NOT CHANGE
+   The verdict in results_phase/report.txt stands: no variant meets the rule “significantly better in ≥ 2 of 3 tasks”.
+   The confirmation concerns one horizon (21 sessions) and the mechanism of quarterly earnings releases.
+
+7. ONE-OFF RUN
+   The test is run once. The result goes into the README whatever its sign. A technical error (download, a code fault
+   outside the definition of the test) may be fixed with a note; the definition of the test, the candidate list and the
+   thresholds may not.
+
+8. STATUS (2026-11-14)
+   Done: the candidate list, this registration.
+   To do: download prices (both windows), apply rules a) and b), run the test once, report, command in cli.py,
+   tests, entries in the README and in results_phase/protocol.txt.
+
+9. CODE DEFINING THE TEST — SHA-256 sums at the time of writing
+   b0e6d7623c89d4c97d4086d2274d990107f7bd148030a40049d5072e241c6c63  zmeczenie/faza.py
+   068d39ef20314c22a26986e42a2a46702abc8bed66f631ec66c89fc9107c15c9  zmeczenie/szukanie_fazy.py
+   cac72cdb8d2022e05c66d1ec6315cfa8c57191578e4c945488a1392a77dab94c  zmeczenie/szukanie.py
+   5b48f9851afd426adeb37f936af787286a42493346bb315345d1ef8d6b80719f  zmeczenie/prognoza.py
+   8a3abb0066ea5490da7e8a9905c74a1c999ad820131d93127b8bc19efd1a8151  zmeczenie/odpornosc.py
+   06af3a679ff5e717e3886ece75dc5ebd5b83e0c2982b84ce2db2b84b7ff228c8  zmeczenie/dane.py
+   b387b3bd985e31f52cfbc5c12e95909b23f643a03b6d3385decd0bf46e24b2de  wyniki_faza_potwierdzenie/kandydaci.csv
+
+   Note (2026-11-26): the sums above refer to the original, Polish-language files under their original paths. The code
+   was later translated to English (module, file, identifier and label names; no change to the computations), so these
+   files now live under new names (market_fatigue/phase.py, phase_search.py, search.py, forecast.py, robustness.py,
+   data.py; results_phase_confirmation/candidates.csv). The automatic check now uses the sums of the translated files
+   in code_sums.txt and ast_sums.txt.

@@ -1,163 +1,159 @@
-# zmeczenie — zmęczenie materiału rynkowego
+# market_fatigue — material fatigue of the stock market
 
-Test mojej notatki *„Zmęczenie materiału rynkowego i pole płynności”* (12.07.2026), która przenosi na rynek akcji
-pojęcia z wytrzymałości materiałów: obsunięcie ceny to „zniszczenie”, zmienność to „amplituda naprężeń”, a czas
-do obsunięcia ma podlegać krzywej Wöhlera. Notatka dokłada do tego „spread fazowy” zbudowany z estymatora
-spreadu Corwina–Schultza. Dane: 125 + 190 spółek S&P 500 (2005–2026) jako zbiory rozwojowe i 321 świeżych spółek
-S&P 500 i MidCap 400 do jednorazowego potwierdzenia.
+A test of hypotheses that carry concepts from the strength of materials over to the stock market: a price drawdown
+is “failure”, volatility is the “stress amplitude”, and the time to a drawdown should follow a Wöhler (S–N) curve
+(Basquin's law, Miner's rule). On top of that comes a “phase spread” built from the Corwin–Schultz bid–ask spread
+estimator. Data: 125 + 190 S&P 500 stocks (2005–2026) as development sets and 321 fresh S&P 500 and MidCap 400
+stocks for a one-off confirmation.
 
-**Wynik: większość tez się nie potwierdza.** Krzywa Wöhlera jest bardziej stroma niż dla dyfuzji, ale wyjaśniają
-to znane fakty stylizowane. Jedyny zysk prognostyczny daje zmienność z zakresu dnia (H/L), znana od 1980 r.
-Spread fazowy — także przebudowany z fazą mierzoną — nie pokonuje HAR-RV z zakresem. Jedyny nowy efekt
-potwierdzony na świeżych spółkach to cykl kwartalny w zakresie dnia: +0,15% log-loss przy 21 sesjach, bez
-replikacji w latach 1990–2004.
+**Result: most of the claims do not hold up.** The Wöhler curve is steeper than for a diffusion, but well-known
+stylized facts explain it. The only forecasting gain comes from intraday-range (H/L) volatility, known since 1980.
+The phase spread — also when rebuilt with a measured phase — does not beat HAR-RV with ranges. The only new effect
+confirmed on fresh stocks is a quarterly cycle in the intraday range: +0.15% log loss at 21 sessions, which does not
+replicate in 1990–2004.
 
-![Krzywa Wöhlera rynku: czas do obsunięcia ≥ 20% w funkcji zmienności, 2875 epizodów](wyniki_wohler/rys1_wohler.png)
+![Market Wöhler curve: time to a drawdown ≥ 20% as a function of volatility, 2875 episodes](results_wohler/fig1_wohler.png)
 
-### In English
+## Results
 
-A test of my research note that borrows fatigue-of-materials concepts (Wöhler/S–N curve, Basquin's law,
-Miner's rule) for equity drawdowns, plus a "phase spread" built from the Corwin–Schultz bid–ask estimator.
-**Most claims do not hold up.** The S–N curve is steeper than for a diffusion (m̂ = 2.02 vs 1.85 for GBM), but
-volatility clustering and fat tails explain it. The only forecasting gain over 60-day close-to-close volatility
-comes from intraday-range volatility and vanishes against HAR-RV with ranges. A quarterly earnings cycle adds
-+0.15% log-loss at a 21-day horizon on fresh stocks, but does not replicate in 1990–2004. Method: walk-forward
-models without look-ahead (covered by tests), date-clustered block bootstrap, protocols registered before
-evaluation, disjoint development sets, strong volatility benchmarks. Code and reports are in Polish.
+### 1. Wöhler curve (`results_wohler/`)
+- **Steepness:** m̂ = 2.02 [1.95; 2.11] versus 1.85 ± 0.05 for a GBM with the same volatilities. The mechanism is
+  volatility clustering and fat tails: calm episodes live ~1.8× longer than a diffusion predicts, turbulent ones
+  ~0.8× shorter. The fatigue metaphor adds nothing here.
+- **The ductile–brittle transition is not confirmed:** the excess over GBM *decreases* with the threshold L
+  (+0.31 at 10% → +0.15 at 30%), whereas the hypothesis was that it increases.
 
-## Wyniki
+### 2. Drawdown forecasting (`results_search/`, `results_robustness/`)
+Task: the probability of a drawdown of L within H sessions, walk-forward logit. Out of 15 variants of the phase
+spread, a rule fixed in advance chose “σ + EWMA(S_w)”. Relative log-loss gain on 190 new stocks (bold: the 95%
+interval by date excludes zero):
 
-### 1. Krzywa Wöhlera (`wyniki_wohler/`)
-- **Stromość:** m̂ = 2,02 [1,95; 2,11] wobec 1,85 ± 0,05 dla GBM o tych samych zmiennościach (notatka: 1,99 vs
-  1,78). Mechanizm to klasteryzacja zmienności i grube ogony: spokojne epizody żyją ~1,8× dłużej, niż przewiduje
-  dyfuzja, burzliwe ~0,8× krócej. Metafora zmęczenia nic tu nie dodaje.
-- **Przejście ciągliwo-kruche się nie potwierdza:** nadwyżka nad GBM *maleje* z progiem L (+0,31 przy 10% →
-  +0,15 przy 30%), a w notatce rosła.
-
-### 2. Prognoza obsunięć (`wyniki_szukanie/`, `wyniki_odpornosc/`)
-Zadanie: prawdopodobieństwo obsunięcia o L w ciągu H sesji, logit walk-forward. Z 15 wariantów spreadu fazowego
-regułą ustaloną z góry wybrano „σ + EWMA(S_w)”. Zysk względny log-loss na 190 nowych spółkach (pogrubione:
-przedział 95% po datach nie obejmuje zera):
-
-| „σ + EWMA(S_w)” wobec | 21 sesji | 63 sesje | 126 sesji |
+| “σ + EWMA(S_w)” against | 21 sessions | 63 sessions | 126 sessions |
 |---|---|---|---|
-| σ₆₀ z zamknięć | **+1,48%** | **+0,96%** | +0,70% |
-| GARCH(1,1) | **+1,28%** | **+1,05%** | **+1,44%** |
-| HAR-RV z zakresem | **−0,78%** | −0,22% | −0,53% |
-| najlepsza prosta zmienność | −0,36% | +0,08% | +0,35% |
+| σ₆₀ from closes | **+1.48%** | **+0.96%** | +0.70% |
+| GARCH(1,1) | **+1.28%** | **+1.05%** | **+1.44%** |
+| HAR-RV with range | **−0.78%** | −0.22% | −0.53% |
+| best simple volatility | −0.36% | +0.08% | +0.35% |
 
-S_w dodany do najlepszej prostej zmienności daje ≈ 0 (+0,10% / +0,06% / −0,06%). **Cała treść wyniku to
-zmienność z zakresu dnia** (Parkinson 1980; Garman, Klass 1980; Alizadeh, Brandt, Diebold 2002): |α| ma medianę
-0,008, więc tanh jest liniowy, a obrót e^{iπ/4} informacyjnie neutralny.
+S_w added to the best simple volatility gives ≈ 0 (+0.10% / +0.06% / −0.06%). **The whole content of the result is
+intraday-range volatility** (Parkinson 1980; Garman, Klass 1980; Alizadeh, Brandt, Diebold 2002): |α| has a median of
+0.008, so tanh is linear and the e^{iπ/4} rotation is informationally neutral.
 
-Wynik jest odporny: trzyma się przy blokach bootstrapu do roku (21 i 63 sesje), w 16 z 19 lat (p = 0,002) i po
-wyłączeniu 2008–2009 i 2020 (+1,24%, istotnie). Naiwny bootstrap wierszy dałby przedziały 5–9× węższe.
+The result is robust: it holds with bootstrap blocks up to a year (21 and 63 sessions), in 16 of 19 years
+(p = 0.002) and after excluding 2008–2009 and 2020 (+1.24%, significant). A naive row bootstrap would give intervals
+5–9× narrower.
 
-### 3. Znaczenie ekonomiczne (`wyniki_ekonomia/`)
-Zarejestrowana reguła: co 5 sesji portfel równych wag wyklucza spółki o najwyższym p̂ (koszt 10 pb). Wynik:
-**brak istotnej różnicy** — Δ Sharpe netto „σ + EWMA(S_w)” − σ₆₀ = +0,003 [−0,022; +0,025] (odcięcie 20%)
-i +0,031 [−0,033; +0,131] (próg czasowy). Prognozy działają jako filtr ryzyka (wykluczenie 20% spółek usuwa
-36–38% obsunięć), ale wszystkie prawie jednakowo; przewaga brutto znika przy koszcie 1,8 pb.
+### 3. Economic significance (`results_economics/`)
+Registered rule: every 5 sessions an equal-weight portfolio excludes the stocks with the highest p̂ (cost 10 bp).
+Result: **no significant difference** — Δ net Sharpe “σ + EWMA(S_w)” − σ₆₀ = +0.003 [−0.022; +0.025] (20% cutoff)
+and +0.031 [−0.033; +0.131] (time threshold). The forecasts work as a risk filter (excluding 20% of stocks removes
+36–38% of drawdowns), but all of them almost equally; the gross advantage disappears at a cost of 1.8 bp.
 
-### 4. Spread fazowy z fazą mierzoną (`wyniki_faza/`, `wyniki_faza_potwierdzenie/`)
-S_w = 2·tanh(α·e^{iπ/4}/2) jest odwracalną funkcją jednego szeregu α, więc nie może nieść więcej informacji niż α.
-Przebudowa daje fazie własne dane: momenty Corwina–Schultza β i γ tworzą wektor
+### 4. Phase spread with a measured phase (`results_phase/`, `results_phase_confirmation/`)
+S_w = 2·tanh(α·e^{iπ/4}/2) is an invertible function of the single series α, so it cannot carry more information
+than α. The rebuild gives the phase its own data: the Corwin–Schultz moments β and γ form the vector
 
     Z = e^{−iπ/4}·(√β + i√γ) = A·e^{iφ},        α = −(2 + √2)·A·sin φ
 
-Dla dyfuzji E β = E γ, więc π/4 to kierunek dyfuzji, a faza φ mierzy odejście od niego; moduł A to energia
-zakresu. 24 warianty (kąt φ, faza cyklu kwartalnego, faza kierunkowa) na dwóch rozłącznych zbiorach, z regułą
-zapisaną przed oceną (`wyniki_faza/protokol.txt`): istotnie lepszy od HAR-RV z zakresem w obu zbiorach w ≥ 2
-z 3 zadań i nigdzie gorszy. **Żaden wariant jej nie spełnia.** Kąt φ szkodzi, faza kierunkowa nic nie wnosi.
+For a diffusion E β = E γ, so π/4 is the diffusion direction and the phase φ measures the departure from it; the
+modulus A is the range energy. 24 variants (angle φ, quarterly-cycle phase, directional phase) on two disjoint sets,
+with a rule written down before evaluation (`results_phase/protocol.txt`): significantly better than HAR-RV with
+range in both sets in ≥ 2 of 3 tasks and nowhere worse. **No variant meets it.** The angle φ hurts, the directional
+phase adds nothing.
 
-Jedyny powtarzalny efekt to cykl kwartalny (publikacje wyników) przy 21 sesjach: +0,12% i +0,19%. Mimo
-niespełnienia reguły sprawdziłem go jednorazowo, z rejestracją i sumami SHA-256 kodu zapisanymi przed pobraniem
-cen — to odstępstwo od protokołu, odnotowane w `protokol.txt`:
+The only repeatable effect is the quarterly cycle (earnings releases) at 21 sessions: +0.12% and +0.19%. Although
+it did not meet the rule, I tested it once, with a registration and SHA-256 sums of the code written down before
+the prices were downloaded — a deviation from the protocol, recorded in `protocol.txt`:
 
-| Zbiór C (świeże spółki) | spółek | zysk log-loss | przedział 95% | wynik |
+| Set C (fresh stocks) | stocks | log-loss gain | 95% interval | result |
 |---|---|---|---|---|
-| 2005–2026 | 321 | **+0,15%** | [+0,06%; +0,24%] | potwierdzony |
-| 1990–2004 | 105 | −0,02% | [−0,05%; +0,02%] | brak replikacji |
+| 2005–2026 | 321 | **+0.15%** | [+0.06%; +0.24%] | confirmed |
+| 1990–2004 | 105 | −0.02% | [−0.05%; +0.02%] | no replication |
 
-Obserwacja poza rejestracją, do osobnego testu: w latach 1990–2004 kąt φ daje +0,5–1,1% ponad najlepszą prostą
-zmienność w 3 z 3 zadań.
+An observation outside the registration, for a separate test: in 1990–2004 the angle φ gives +0.5–1.1% over the
+best simple volatility in 3 of 3 tasks.
 
-### Odrzucone wątki
-Poniższe części notatki sprawdziłem i odrzuciłem; kod i wyniki są w commicie
-[`d81ec85`](https://github.com/N4dd0d/zmeczenie_rynku/tree/d81ec850583f0e27063c482be0508a8fb830701a).
-- **Pole płynności ψ = m·e^{iφ}** nie poprawia prognoz, a cykl ~110 sesji jest istotny w 2 z 30 skal (poziom przypadku).
-- **Całka Morleta z Kartki C** „pobija” benchmark (+4,9%) tylko dzięki przeciekowi: połowa wagi okna leży po dniu
-  prognozy. Wersje przyczynowe (Morlet, Paul, DOG, Haar, Laplace) nie dają nic.
-- **Moduły notatki razem** (teoria pierwszego przejścia, mod rynkowy, obsunięcia) i **VIX** nic nie dodają ponad σ₆₀.
-- **Tożsamość z Kartki A** N·σ_p² = 1 + (N − 1)ρ̄ jest dokładna, ale podręcznikowa (Elton–Gruber).
+### Rejected strands
+The following ideas were tested and rejected; their code and results were removed from the current version of the repository.
+- **A liquidity field ψ = m·e^{iφ}** does not improve the forecasts, and a ~110-session cycle is significant at 2 of
+  30 scales (chance level).
+- **A Morlet integral** “beats” the benchmark (+4.9%) only through leakage: half of the window weight lies after the
+  forecast day. Causal versions (Morlet, Paul, DOG, Haar, Laplace) give nothing.
+- **All modules together** (first-passage theory, market mode, drawdowns) and **VIX** add nothing over σ₆₀.
+- **The identity** N·σ_p² = 1 + (N − 1)ρ̄ is exact, but textbook material (Elton–Gruber).
 
-## Metoda
-- Walk-forward: cechy tylko z przeszłości, przeuczenie co 63 sesje wyłącznie na etykietach znanych przed dniem
-  przeuczenia; wszystkie modele na tych samych wierszach.
-- Bootstrap blokowy po datach: różnica strat najpierw uśredniana po spółkach danego dnia (~940 efektywnych dni,
-  nie 175 tys. wierszy).
-- Rejestracje i protokoły przed oceną, rozłączne zbiory A / B / C, jednorazowe potwierdzenia, Bonferroni.
-- Teoria: pełny rozkład czasu do obsunięcia (odwrócenie transformaty Laplace'a metodą Talbota), korekta
-  Broadiego–Glassermana–Kou dla dziennego monitoringu, mediany Kaplana–Meiera porównywane z medianą teorii.
+## Method
+- Walk-forward: features from the past only, refitting every 63 sessions exclusively on labels known before the
+  refit day; all models on the same rows.
+- Block bootstrap by date: the loss difference is first averaged over the stocks of each day (~940 effective days,
+  not 175 thousand rows).
+- Registrations and protocols before evaluation, disjoint sets A / B / C, one-off confirmations, Bonferroni.
+- Theory: the full distribution of the time to drawdown (Laplace-transform inversion with Talbot's method), the
+  Broadie–Glasserman–Kou correction for daily monitoring, Kaplan–Meier medians compared with the theoretical median.
 
-## Ograniczenia
-- **Obciążenie przeżycia:** wszystkie zbiory pochodzą z dzisiejszych składów indeksów, więc z próby wypadły spółki,
-  które obsunęły się najbardziej. Kalibracja jest przesunięta; ranking modeli może się utrzymać, ale nie musi.
-- Ceny Yahoo są skorygowane o dywidendy i splity (stosunki O/H/L/C w sesji zachowane).
-- Niezależność potwierdzenia jest w przekroju, nie w czasie. Zbiory A, B i C są zużyte; nietknięte zostają lata
-  1990–2004 spółek A i B.
-- Daty rejestracji poświadczają pliki i sumy kodu, nie historia Gita — repozytorium opublikowano po analizach.
+## Limitations
+- **Survivorship bias:** all sets come from today's index compositions, so the stocks that fell the most dropped out
+  of the sample. The calibration is shifted; the model ranking may survive, but it does not have to.
+- Yahoo prices are adjusted for dividends and splits (O/H/L/C ratios within a session are preserved).
+- The independence of the confirmation is cross-sectional, not temporal. Sets A, B and C are used up; the 1990–2004
+  years of stocks A and B remain untouched.
+- Registration dates are attested by the files and code sums, not by the Git history — the repository was published
+  after the analyses.
+- The code, file names and reports were translated from Polish to English after all analyses. The SHA-256 sums in
+  `results_phase_confirmation/registration.txt` refer to the original source; the automatic check uses the sums of
+  the translated files (`code_sums.txt`, `ast_sums.txt`).
 
-## Uruchomienie
+## Running
 
 ```bash
 pip install -e ".[test,data]"
-python pobierz_dane.py                                                              # 125 spółek rozwojowych
-python pobierz_dane.py --zestaw potwierdzajacy --plik dane_rynkowe/sp_holdout.csv   # 190 nowych spółek
+python download_data.py                                                       # 125 development stocks
+python download_data.py --set holdout --file market_data/sp_holdout.csv       # 190 new stocks
 ```
 
-Dane nie są w repozytorium (licencja Yahoo Finance). Każda komenda zapisuje raport do swojego katalogu `wyniki_*`:
+The data are not in the repository (Yahoo Finance licence). Each command writes a report to its own `results_*` folder:
 
 ```bash
-python -m zmeczenie wohler    --csv dane_rynkowe/sp_large.csv
-python -m zmeczenie fazowy    --csv dane_rynkowe/sp_large.csv --potwierdz dane_rynkowe/sp_holdout.csv
-python -m zmeczenie odpornosc --csv dane_rynkowe/sp_large.csv --potwierdz dane_rynkowe/sp_holdout.csv
-python -m zmeczenie ekonomia  --csv dane_rynkowe/sp_large.csv --potwierdz dane_rynkowe/sp_holdout.csv
-python -m zmeczenie faza      --csv dane_rynkowe/sp_large.csv --csv2 dane_rynkowe/sp_holdout.csv
+python -m market_fatigue wohler       --csv market_data/sp_large.csv
+python -m market_fatigue phase-spread --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
+python -m market_fatigue robustness   --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
+python -m market_fatigue economics    --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
+python -m market_fatigue phase        --csv market_data/sp_large.csv --csv2 market_data/sp_holdout.csv
 ```
 
-Potwierdzenie na świeżych spółkach (lista ustalona przed pobraniem cen; komenda sprawdza sumy kodu z rejestracji,
-przyjmując też kod różniący się wyłącznie komentarzami i docstringami):
+Confirmation on fresh stocks (the list was fixed before prices were downloaded; the command checks the code sums,
+also accepting code that differs only in comments and docstrings):
 
 ```bash
-python pobierz_dane.py --zestaw swiezy --od 1990-01-01 --do 2026-11-11 --plik dane_rynkowe/sp_swieze.csv
-python -m zmeczenie faza-potwierdz --csv dane_rynkowe/sp_swieze.csv
+python download_data.py --set fresh --start 1990-01-01 --end 2026-11-11 --file market_data/sp_fresh.csv
+python -m market_fatigue phase-confirm --csv market_data/sp_fresh.csv
 ```
 
-## Struktura
+## Structure
 
-| Moduł | Co robi |
+| Module | What it does |
 |---|---|
-| `dane.py` | CSV → panel OHLC, cięcie na ciągłe segmenty (błędne odczyty, zdarzenia korporacyjne) |
-| `teoria.py` | rozkład czasu do obsunięcia, korekta BGK, reguła Minera |
-| `wohler.py` | epizody, krzywa Wöhlera, Kaplan–Meier, benchmark GBM |
-| `spread.py` | estymatory spreadu: Corwin–Schultz, Abdi–Ranaldo, EDGE |
-| `prognoza.py` | cechy bez zaglądania w przyszłość, logit walk-forward, bootstrap po datach |
-| `szukanie.py` | szukanie formy S_w z dziennikiem prób i potwierdzeniem |
-| `odpornosc.py` | benchmarki zmienności (Yang–Zhang, GARCH, HAR-RV z zakresem) i testy wrażliwości |
-| `ekonomia.py` | reguły ograniczania ryzyka, Sharpe netto, obrót |
-| `faza.py`, `szukanie_fazy.py`, `potwierdzenie_fazy.py` | spread fazowy w postaci biegunowej, szukanie z protokołem, potwierdzenie |
+| `data.py` | CSV → OHLC panel, cutting into continuous segments (bad prints, corporate events) |
+| `theory.py` | distribution of the time to drawdown, BGK correction, Miner's rule |
+| `wohler.py` | episodes, Wöhler curve, Kaplan–Meier, GBM benchmark |
+| `spread.py` | spread estimators: Corwin–Schultz, Abdi–Ranaldo, EDGE |
+| `forecast.py` | look-ahead-free features, walk-forward logit, bootstrap by date |
+| `search.py` | search for a form of S_w with a journal of attempts and a confirmation |
+| `robustness.py` | volatility benchmarks (Yang–Zhang, GARCH, HAR-RV with range) and sensitivity tests |
+| `economics.py` | risk-reduction rules, net Sharpe, turnover |
+| `phase.py`, `phase_search.py`, `phase_confirmation.py` | phase spread in polar form, search under a protocol, confirmation |
 
-## Testy
+## Tests
 
 ```bash
 pytest
 ```
 
-Testy sprawdzają m.in. brak zaglądania w przyszłość w całym potoku, grupowanie bootstrapu po datach, zgodność
-rozkładu czasu do obsunięcia z dokładnym szeregiem i z Monte Carlo, odtworzenie α Corwina–Schultza z postaci
-biegunowej co do 10⁻¹³, zgodność EDGE z pakietem `bidask` i kontrolę sum kodu z rejestracji.
+The tests check, among other things, the absence of look-ahead in the whole pipeline, date clustering in the
+bootstrap, agreement of the time-to-drawdown distribution with the exact series and with Monte Carlo, recovery of
+the Corwin–Schultz α from the polar form to 10⁻¹³, agreement of EDGE with the `bidask` package, and the check of the
+registered code sums.
 
-## Licencja
+## Licence
 
-MIT — zob. [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).

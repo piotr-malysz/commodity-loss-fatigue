@@ -1,0 +1,22 @@
+REGISTRATION BEFORE THE CONFIRMATION TEST (written before the run on new stocks)
+
+Search: 15 variants (round 1: 11, round 2: 4) on 125 development stocks, 2008–2026,
+full journal: results_search/journal.csv.
+
+Selection rule (fixed before the search): the highest mean log-loss gain against “logit σ”
+over 3 tasks, zero significant losses, fewer features in case of a tie.
+
+CHOSEN VARIANT: “σ + EWMA(S_w)”
+  logit on: ln σ₆₀ and ½·ln EWMA(|S_w|², τ = 22 sessions),
+  S_w = 2·tanh(α·e^{iπ/4}/2), α — Corwin–Schultz with the overnight correction, each stock separately.
+  Development result: +1.43% (21 sessions, significant), +0.88% (63, significant), +0.78% (126, not significant).
+
+HOLDOUT SET: market_data/sp_holdout.csv — 190 S&P 500 stocks disjoint from the development ones,
+no model has been computed on them before. The same walk-forward protocol (step 5, refit 63,
+burn-in 756), the same 3 tasks. ONE-OFF run.
+
+DECISION RULE: Δ log loss (logit σ − variant) with a 98.33% Bonferroni interval (3 tasks),
+block bootstrap over forecast days.
+“Beats the benchmark” ⇔ interval > 0 in at least 2 of 3 tasks and interval < 0 in no task.
+
+(Translated from Polish on 2026-11-26; content unchanged.)
