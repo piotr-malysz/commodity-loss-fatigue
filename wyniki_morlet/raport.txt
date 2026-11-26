@@ -1,0 +1,59 @@
+CAŁKA MORLETA — SPRAWDZENIE I PREDYKTOR
+
+Sprawdzenie całki z Kartki C:
+  1) Mapa e^{iφ}: cykl ceny φ = A·sin(2πt/100) — gdzie skalogram widzi szczyt:
+     A =  0.5: szczyt przy okresie 99 (moc w paśmie 80–125: 93%)
+     A =  3.0: szczyt przy okresie 51 (moc w paśmie 80–125: 39%)
+     A = 10.0: szczyt przy okresie 51 (moc w paśmie 80–125: 2%)
+     w danych mediana std(φ) w oknie 100 sesji = 3.2 rad → reżim nieliniowy
+  2) Falka analityczna: moc dla fazy rosnącej 50.0, dla opadającej 1.2e-29 — spadki niewidoczne
+  3) Dwustronność: w dniu b 50% wagi okna pada na przyszłość (P = 63)
+     wersja przyczynowa: 0% wagi w przyszłości, |Σh| = 5.0e-16 (dopuszczalna)
+
+Zmiany: całka przyczynowa + liniowo na danych spółki + skale 8, H/2, H, 2H + cechy energii i cyklu.
+Model zgłoszony z góry: „MORLET” — logit WYŁĄCZNIE na cechach z całki Morleta.
+
+  Zadanie: obsunięcie ≥ 10% w ciągu 21 sesji — 117864 prognoz (2008–2026), częstość 19.3%
+  model                       log-loss    Brier  skill LL    AUC
+  klimatologia                  0.4970   0.1579     +0.0%  0.455
+  logit σ                       0.4286   0.1345    +13.8%  0.742
+  Morlet: energie               0.4379   0.1376    +11.9%  0.721
+  MORLET                        0.4368   0.1371    +12.1%  0.724
+  σ + MORLET                    0.4279   0.1341    +13.9%  0.743
+  dwustronna (notatka) ⚠        0.4077   0.1291    +18.0%  0.780
+  vs „logit σ” (Δ log-loss > 0 = lepszy; CI95 z bootstrapu blokowego):
+    Morlet: energie            całość: -2.2% [-0.0176; -0.0016] GORSZA | do 2016: -4.7% [-0.0318; -0.0050] GORSZA | od 2017: -0.3% [-0.0082; +0.0068] bez istotnej różnicy
+    MORLET                     całość: -1.9% [-0.0163; -0.0002] GORSZA | do 2016: -3.8% [-0.0278; -0.0015] GORSZA | od 2017: -0.4% [-0.0097; +0.0072] bez istotnej różnicy
+    σ + MORLET                 całość: +0.2% [-0.0013; +0.0030] bez istotnej różnicy | do 2016: +0.6% [-0.0007; +0.0059] bez istotnej różnicy | od 2017: -0.2% [-0.0039; +0.0022] bez istotnej różnicy
+    dwustronna (notatka) ⚠     całość: +4.9% [+0.0091; +0.0355] LEPSZA | do 2016: +2.5% [-0.0053; +0.0273] bez istotnej różnicy | od 2017: +6.7% [+0.0142; +0.0536] LEPSZA
+
+  Zadanie: obsunięcie ≥ 10% w ciągu 63 sesji — 116800 prognoz (2008–2026), częstość 50.3%
+  model                       log-loss    Brier  skill LL    AUC
+  klimatologia                  0.7042   0.2554     +0.0%  0.465
+  logit σ                       0.6273   0.2185    +10.9%  0.706
+  Morlet: energie               0.6387   0.2240     +9.3%  0.686
+  MORLET                        0.6393   0.2243     +9.2%  0.686
+  σ + MORLET                    0.6292   0.2191    +10.7%  0.705
+  dwustronna (notatka) ⚠        0.6087   0.2107    +13.6%  0.730
+  vs „logit σ” (Δ log-loss > 0 = lepszy; CI95 z bootstrapu blokowego):
+    Morlet: energie            całość: -1.8% [-0.0208; -0.0010] GORSZA | do 2016: -4.5% [-0.0409; -0.0097] GORSZA | od 2017: +0.5% [-0.0072; +0.0153] bez istotnej różnicy
+    MORLET                     całość: -1.9% [-0.0221; -0.0013] GORSZA | do 2016: -4.6% [-0.0431; -0.0100] GORSZA | od 2017: +0.4% [-0.0080; +0.0152] bez istotnej różnicy
+    σ + MORLET                 całość: -0.3% [-0.0051; +0.0015] bez istotnej różnicy | do 2016: -0.5% [-0.0095; +0.0024] bez istotnej różnicy | od 2017: -0.1% [-0.0045; +0.0023] bez istotnej różnicy
+    dwustronna (notatka) ⚠     całość: +3.0% [+0.0031; +0.0380] LEPSZA | do 2016: +0.9% [-0.0130; +0.0277] bez istotnej różnicy | od 2017: +4.8% [+0.0073; +0.0613] LEPSZA
+
+  Zadanie: obsunięcie ≥ 20% w ciągu 126 sesji — 110514 prognoz (2008–2026), częstość 26.3%
+  model                       log-loss    Brier  skill LL    AUC
+  klimatologia                  0.6422   0.2226     +0.0%  0.440
+  logit σ                       0.5975   0.1994     +7.0%  0.655
+  Morlet: energie               0.6222   0.2079     +3.1%  0.622
+  MORLET                        0.6330   0.2088     +1.4%  0.622
+  σ + MORLET                    0.6293   0.2050     +2.0%  0.646
+  dwustronna (notatka) ⚠        0.5786   0.1931     +9.9%  0.688
+  vs „logit σ” (Δ log-loss > 0 = lepszy; CI95 z bootstrapu blokowego):
+    Morlet: energie            całość: -4.1% [-0.0509; -0.0051] GORSZA | do 2016: -8.9% [-0.1002; -0.0217] GORSZA | od 2017: -0.1% [-0.0148; +0.0203] bez istotnej różnicy
+    MORLET                     całość: -5.9% [-0.0705; -0.0119] GORSZA | do 2016: -12.5% [-0.1384; -0.0335] GORSZA | od 2017: -0.4% [-0.0147; +0.0169] bez istotnej różnicy
+    σ + MORLET                 całość: -5.3% [-0.0725; -0.0052] GORSZA | do 2016: -11.2% [-0.1548; -0.0086] GORSZA | od 2017: -0.4% [-0.0056; -0.0004] GORSZA
+    dwustronna (notatka) ⚠     całość: +3.2% [-0.0065; +0.0517] bez istotnej różnicy | do 2016: +2.5% [-0.0172; +0.0494] bez istotnej różnicy | od 2017: +3.8% [-0.0150; +0.0812] bez istotnej różnicy
+
+  ⚠ wersja dwustronna korzysta z danych z przyszłości — jej wynik NIE jest prognozą,
+    pokazuje tylko, jak bardzo całka z notatki „oszukuje”, gdy użyć jej wprost.
