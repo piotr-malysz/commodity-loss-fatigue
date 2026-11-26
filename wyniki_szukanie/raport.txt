@@ -1,0 +1,38 @@
+SPREAD FAZOWY S_w W INNYCH WZORACH — SZUKANIE I POTWIERDZENIE
+
+Protokół: szukanie na zbiorze rozwojowym → jeden wariant wybrany regułą z góry →
+jednorazowe potwierdzenie na NOWYCH spółkach (Bonferroni na 3 zadania). Rejestracja: rejestracja.txt.
+
+1. Szukanie (15 wariantów, zysk log-loss vs „logit σ”; wygrane/przegrane = istotne przy 95%):
+H                               21      63     126  średnio  wygrane  przegrane
+wariant                                                                        
+σ + EWMA(S_w)              +0.0143 +0.0088 +0.0078  +0.0103        2          0
+σ + HAR(S_w)               +0.0160 +0.0080 +0.0047  +0.0096        2          0
+σ + |S_w| (odporne)        +0.0159 +0.0086 +0.0039  +0.0095        2          0
+σ + σ_Sw + reżim S_w       +0.0137 +0.0073 +0.0071  +0.0094        2          0
+σ + |S_w| + HAR(S_w)       +0.0146 +0.0076 +0.0019  +0.0080        2          0
+σ + HAR(S_w z AR)          +0.0162 +0.0067 +0.0008  +0.0079        2          0
+σ + σ_Sw                   +0.0058 +0.0047 +0.0044  +0.0049        1          0
+σ² + σ_Sw² + interakcja    +0.0048 +0.0028 +0.0072  +0.0049        1          0
+σ_Sw zamiast σ             +0.0048 +0.0027 +0.0066  +0.0047        0          0
+σ + σ_Sw + czas zmienn.    +0.0081 +0.0031 +0.0003  +0.0038        1          0
+σ + teoria(σ_Sw)           +0.0046 +0.0023 +0.0017  +0.0029        0          0
+teoria(σ_Sw)               +0.0001 -0.0028 +0.0016  -0.0004        0          0
+σ + czas zmiennościowy S_w +0.0020 -0.0017 -0.0044  -0.0014        0          0
+σ + Miner(S_w)             +0.0145 +0.0044 -0.0276  -0.0029        1          0
+σ + Laplace(S_w) 1–66      +0.0098 -0.0025 -0.0316  -0.0081        0          1
+
+2. Wybrany wariant: „σ + EWMA(S_w)” = logit na ln σ₆₀ i ½·ln EWMA(|S_w|², τ = 22).
+
+3. Potwierdzenie na nowych spółkach (przedział 98,33%):
+   L = 10%, H =  21: zysk +1.48%  [+0.0032; +0.0103]  → istotnie lepszy   (n = 178331)
+   L = 10%, H =  63: zysk +0.96%  [+0.0013; +0.0115]  → istotnie lepszy   (n = 176778)
+   L = 20%, H = 126: zysk +0.69%  [-0.0017; +0.0100]  → remis   (n = 174257)
+   WERDYKT: POBIJA BENCHMARK
+
+4. Skąd zysk (diagnostyka po rejestracji, nie zmienia werdyktu), zbiór potwierdzający:
+   H =  21: S_w ponad świeżą zmienność ze zwrotów +0.96% [+0.0023; +0.0062];  S_w vs Parkinson (H/L) -0.32% [-0.0033; +0.0004]
+   H =  63: S_w ponad świeżą zmienność ze zwrotów +0.60% [+0.0009; +0.0067];  S_w vs Parkinson (H/L) -0.22% [-0.0044; +0.0016]
+   H = 126: S_w ponad świeżą zmienność ze zwrotów +0.44% [-0.0015; +0.0066];  S_w vs Parkinson (H/L) -0.39% [-0.0077; +0.0031]
+   Wniosek: S_w niesie informację o zakresie dnia (H/L) — dlatego pobija σ ze zwrotów;
+   obrót e^{iπ/4} i tanh są informacyjnie neutralne, a klasyczny Parkinson działa tak samo dobrze.

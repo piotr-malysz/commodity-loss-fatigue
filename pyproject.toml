@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zmeczenie"
+version = "1.0.0"
+description = "Zmęczenie materiału rynkowego (krzywa Wöhlera, reguła Minera) i pole płynności ψ"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "pandas>=2.0", "matplotlib>=3.7"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+zmeczenie = "zmeczenie.cli:main"
+
+[tool.setuptools]
+packages = ["zmeczenie"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
