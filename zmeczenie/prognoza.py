@@ -415,7 +415,7 @@ def run_backtest(
     f: Features, L: float, H: int, *, step: int = 5, refit: int = 63, burn_in: int = 756,
     warmup: int = 260, val_days: int = 504, ridge: float = 1.0, har: Array | None = None,
 ) -> Backtest:
-    """Backtest walk-forward modeli „maszyny” i benchmarków (klimatologia, GBM z notatki, logit σ).
+    """Backtest walk-forward modelu MASZYNA (zestaw cech wybierany na walidacji) i benchmarków (klimatologia, GBM z notatki, logit σ).
 
     Dni prognozy co `step` sesji od `warmup`; pierwsze prognozy po `burn_in`; przeuczenie co `refit` sesji
     na wierszach z t + H ≤ τ. Wszystkie modele są oceniane na tych samych wierszach.
