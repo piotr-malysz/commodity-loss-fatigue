@@ -1,3 +1,9 @@
+"""Orkiestrator: `Maszyna(Konfiguracja(...)).run()` łączy wszystkie moduły notatki w jeden przebieg.
+
+Dane → segmentacja → diagnoza (krzywa Wöhlera, pole płynności, dywersyfikacja) → prognoza walk-forward →
+werdykt wobec benchmarków → zapis raportu, JSON-a i rysunków.
+"""
+
 from __future__ import annotations
 
 import dataclasses
@@ -16,6 +22,7 @@ from .teoria import TRADING_DAYS
 
 @dataclass
 class Konfiguracja:
+    """Parametry przebiegu: dane, progi L, zadania (L, H), parametry backtestu i bootstrapu."""
     csv: str | None = None
     vix_csv: str | None = None
     out: str = "wyniki_maszyna"
@@ -40,6 +47,7 @@ class Konfiguracja:
 
 @dataclass
 class WynikMaszyny:
+    """Wszystkie wyniki jednego przebiegu wraz z czasami etapów."""
     cfg: Konfiguracja
     opis_danych: str
     segmentacja: dane.Segmentation
@@ -124,6 +132,7 @@ class WynikMaszyny:
 
 
 class Maszyna:
+    """Wykonuje przebieg według `Konfiguracja`."""
     def __init__(self, cfg: Konfiguracja, log: Callable[[str], None] = print):
         self.cfg = cfg
         self.log = log

@@ -1,3 +1,9 @@
+"""Znaczenie ekonomiczne prognoz: proste reguły ograniczania ryzyka w portfelu równych wag.
+
+Co `step` sesji portfel wyklucza spółki o najwyższym p̂ i trzyma za nie gotówkę (koszt 10 pb od obrotu).
+Reguły i test główny zarejestrowano przed uruchomieniem (`wyniki_ekonomia/rejestracja.txt`).
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -32,6 +38,7 @@ ANN = 252
 
 @dataclass
 class Grid:
+    """Prognozy backtestu ułożone w macierz (dzień prognozy × spółka)."""
     origins: NDArray[np.int64]
     universe: NDArray[np.bool_]
     y: Array
@@ -39,6 +46,7 @@ class Grid:
 
 
 def to_grid(bt: Backtest, K: int) -> Grid:
+    """Przekształca `Backtest` (wiersze dzień–spółka) w `Grid`."""
     if bt.stock is None:
         raise ValueError("Backtest bez numerów spółek (pole `stock`).")
     origins, j = np.unique(bt.origin, return_inverse=True)
@@ -54,6 +62,11 @@ def to_grid(bt: Backtest, K: int) -> Grid:
 
 
 def held_mask(g: Grid, model: str, kind: str, q: float) -> NDArray[np.bool_]:
+    """Które spółki są trzymane w każdym dniu przebudowy.
+
+    `cut`: wyklucza ułamek q spółek o najwyższym p̂ (ekspozycja stała). `time`: wyklucza spółkę, gdy jej p̂
+    przekracza kwantyl q wszystkich *wcześniejszych* prognoz modelu (ekspozycja spada w okresach burzliwych).
+    """
     if model == HOLD_ALL:
         return g.universe.copy()
     p = g.p[model]
@@ -77,6 +90,7 @@ def held_mask(g: Grid, model: str, kind: str, q: float) -> NDArray[np.bool_]:
 
 @dataclass
 class Portfolio:
+    """Dzienne zwroty brutto i netto portfela, ekspozycja i obrót w dniach przebudowy."""
     day_j: NDArray[np.int64]
     gross: Array
     net: Array
@@ -85,6 +99,7 @@ class Portfolio:
 
 
 def portfolio(g: Grid, held: NDArray[np.bool_], R: Array, step: int, cost: float = COST) -> Portfolio:
+    """Zwroty portfela reguły: równe wagi trzymanych spółek, gotówka za wykluczone, koszt od obrotu w dniu przebudowy."""
     T, K = R.shape
     W = held / np.maximum(g.universe.sum(axis=1), 1)[:, None]
     traded = np.abs(np.diff(W, axis=0, prepend=np.zeros((1, K)))).sum(axis=1)
@@ -100,10 +115,12 @@ def portfolio(g: Grid, held: NDArray[np.bool_], R: Array, step: int, cost: float
 
 
 def sharpe(x: Array, axis: int = -1) -> Array:
+    """Roczny wskaźnik Sharpe'a (zwroty dzienne, 252 sesje)."""
     return x.mean(axis=axis) / x.std(axis=axis, ddof=1) * np.sqrt(ANN)
 
 
 def max_drawdown(x: Array) -> float:
+    """Maksymalne obsunięcie skumulowanej wartości portfela."""
     w = np.cumprod(1.0 + x)
     return float(np.max(1.0 - w / np.maximum.accumulate(w)))
 
@@ -116,6 +133,7 @@ def _boot_idx(n: int, block: int, n_boot: int, rng: np.random.Generator) -> NDAr
 
 def sharpe_diff(a: Array, b: Array, block: int = BLOCK_DAYS, n_boot: int = 2000, seed: int = 0,
                 level: float = 0.95) -> tuple[float, tuple[float, float]]:
+    """Różnica Sharpe'a dwóch strategii z przedziałem z bootstrapu blokowego po dniach (wspólne losowania)."""
     rng = np.random.default_rng(seed)
     out = []
     for chunk in np.array_split(np.arange(n_boot), 4):
@@ -128,6 +146,7 @@ def sharpe_diff(a: Array, b: Array, block: int = BLOCK_DAYS, n_boot: int = 2000,
 
 def ratio_diff(e_a: Array, e_b: Array, n: Array, block: int, n_boot: int = 2000, seed: int = 0,
                level: float = 0.95) -> tuple[float, tuple[float, float]]:
+    """Różnica udziałów (np. unikniętych obsunięć) z przedziałem z bootstrapu blokowego."""
     rng = np.random.default_rng(seed)
     idx = _boot_idx(n.size, block, n_boot, rng)
     d = (e_a[idx].sum(axis=1) - e_b[idx].sum(axis=1)) / np.maximum(n[idx].sum(axis=1), 1e-12)
@@ -137,6 +156,7 @@ def ratio_diff(e_a: Array, e_b: Array, n: Array, block: int, n_boot: int = 2000,
 
 @dataclass
 class RuleResult:
+    """Wyniki wszystkich reguł i modeli dla jednego zbioru i zadania."""
     L: float
     H: int
     step: int
@@ -162,6 +182,7 @@ class RuleResult:
 
 
 def _breakeven(d_ret: float, d_turnover: float) -> float:
+    """Koszt transakcyjny, przy którym przewaga brutto znika."""
     if d_ret <= 0:
         return 0.0
     if d_turnover <= 0:
@@ -171,6 +192,7 @@ def _breakeven(d_ret: float, d_turnover: float) -> float:
 
 def evaluate_rules(bt: Backtest, f: Features, *, rules: dict[str, tuple[str, float]] = RULES,
                    models: tuple[str, ...] = MODELS, cost: float = COST, warm: int = WARM_REBAL) -> RuleResult:
+    """Ocena wszystkich reguł × modeli: uniknięte obsunięcia, Sharpe netto, maks. obsunięcie, obrót."""
     T, K = f.r.shape
     g = to_grid(bt, K)
     R = np.expm1(f.r)
@@ -203,6 +225,7 @@ def evaluate_rules(bt: Backtest, f: Features, *, rules: dict[str, tuple[str, flo
 
 
 def primary_test(res: RuleResult, against: str = BENCH) -> tuple[bool, list[dict]]:
+    """Test główny z rejestracji: Δ Sharpe netto zwycięzcy wobec `against` w obu regułach głównych, przedziały 97,5% (Bonferroni); przechodzi przy ≥ 1 istotnej wygranej i braku istotnej przegranej."""
     cs = [res.compare(r, WINNER, against, level=PRIMARY_LEVEL) for r in PRIMARY_RULES]
     wins = sum(c["ci_sharpe"][0] > 0 for c in cs)
     losses = sum(c["ci_sharpe"][1] < 0 for c in cs)

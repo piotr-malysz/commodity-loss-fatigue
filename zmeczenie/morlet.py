@@ -1,3 +1,9 @@
+"""Cechy z przyczynowej całki Morleta (energie w skalach i faza cyklu) i ich backtest.
+
+Wersja dwustronna z Kartki C jest liczona wyłącznie jako przestroga: połowa wagi jej okna leży po dniu
+prognozy, więc jej „zysk” to przeciek z przyszłości (`check_integral` to pokazuje).
+"""
+
 from __future__ import annotations
 
 import numpy as np
@@ -20,6 +26,7 @@ def scales_for(H: int) -> list[float]:
 
 def morlet_features(f: Features, H: int, *, causal: bool = True, fc: float = 1.0, fb: float = 2.0,
                     truncate: float = 3.0, prefix: str = "") -> dict[str, Array]:
+    """Energie Morleta w skalach z `scales_for(H)` oraz znormalizowana faza cyklu przy okresie H."""
     r = np.nan_to_num(f.r)
     p = np.cumsum(r, axis=0)
     alive = np.isfinite(f.logp)
@@ -46,6 +53,7 @@ def morlet_features(f: Features, H: int, *, causal: bool = True, fc: float = 1.0
 
 
 def specs_for(H: int, with_two_sided: bool) -> dict[str, tuple[str, ...]]:
+    """Warianty cech Morleta do backtestu (z wersją dwustronną oznaczoną ⚠, gdy `with_two_sided`)."""
     E = tuple(f"lnE_{P:g}" for P in scales_for(H))
     cyc = ("cykl_re", "cykl_im")
     s = {
@@ -95,6 +103,7 @@ def run_morlet_backtest(
 
 
 def check_integral(phi: Array | None = None) -> list[str]:
+    """Trzy kontrole notatki: mapa e^{iφ} rozbija cykl na harmoniczne, falka analityczna nie widzi opadającej fazy, a dwustronne okno ma połowę wagi w przyszłości."""
     out = []
     n, t = 4000, np.arange(4000)
     P = np.geomspace(4, 400, 120)

@@ -1,3 +1,9 @@
+"""Estymatory spreadu kwotowań z cen dziennych: Corwin–Schultz (CS), Abdi–Ranaldo (AR) i EDGE (Ardia i in.).
+
+CS opiera się na dwóch momentach zakresu: β (suma kwadratów zakresów H/L dwóch kolejnych dni) i γ (kwadrat
+zakresu dwudniowego). Moduł `faza` używa obu momentów jako składowych wektora zespolonego.
+"""
+
 from __future__ import annotations
 
 import numpy as np
@@ -19,22 +25,27 @@ def _mask(a: Array, valid: NDArray[np.bool_] | None) -> Array:
 
 
 def signed_sqrt(x: Array) -> Array:
+    """sign(x)·√|x| — pierwiastek zachowujący znak (dla ujemnych estymatorów momentów)."""
     return np.sign(x) * np.sqrt(np.abs(x))
 
 
 def alpha_to_spread(alpha: Array) -> Array:
+    """Spread S = 2·tanh(α/2) = 2(e^α − 1)/(e^α + 1) z parametru α Corwina–Schultza."""
     return 2.0 * np.tanh(np.asarray(alpha, dtype=float) / 2.0)
 
 
 def spread_to_alpha(S: Array) -> Array:
+    """Odwrotność `alpha_to_spread`: α = 2·artanh(S/2)."""
     return 2.0 * np.arctanh(np.asarray(S, dtype=float) / 2.0)
 
 
 def cs_alpha(beta: Array, gamma: Array) -> Array:
+    """α = (√β − √γ)/(√2 − 1) — postać α Corwina–Schultza dla β jako sumy po dwóch dniach."""
     return (np.sqrt(beta) - np.sqrt(gamma)) / (SQRT2 - 1.0)
 
 
 def cs_alpha_original(beta: Array, gamma: Array) -> Array:
+    """α w zapisie z pracy Corwina–Schultza (2012): (√(2β) − √β)/(3 − 2√2) − √(γ/(3 − 2√2))."""
     return (np.sqrt(2.0 * beta) - np.sqrt(beta)) / _K - np.sqrt(gamma / _K)
 
 
@@ -42,6 +53,11 @@ def cs_moments(
     high: Array, low: Array, close: Array | None = None, *, overnight: bool = True,
     valid: NDArray[np.bool_] | None = None,
 ) -> tuple[Array, Array]:
+    """Momenty β, γ Corwina–Schultza dla każdej pary kolejnych sesji (wynik ma T−1 wierszy).
+
+    Przy `overnight=True` zakres drugiego dnia jest przesuwany o lukę nocną (korekta z pracy CS), żeby luka
+    między zamknięciem a otwarciem nie była mylona ze spreadem. `valid` maskuje pary spoza jednego segmentu.
+    """
     h, l = _log(high, low)
     h0, l0, h1, l1 = h[:-1], l[:-1], h[1:], l[1:]
     if overnight:
@@ -61,6 +77,7 @@ def corwin_schultz(
     high: Array, low: Array, close: Array | None = None, *, overnight: bool = True,
     clip: bool = False, valid: NDArray[np.bool_] | None = None,
 ) -> Array:
+    """Dzienny spread CS dla każdej pary sesji; `clip=True` obcina ujemne wartości do zera."""
     beta, gamma = cs_moments(high, low, close, overnight=overnight, valid=valid)
     S = alpha_to_spread(cs_alpha(beta, gamma))
     return np.maximum(S, 0.0) if clip else S
@@ -70,12 +87,14 @@ def corwin_schultz_aggregated(
     high: Array, low: Array, close: Array | None = None, *, overnight: bool = True,
     valid: NDArray[np.bool_] | None = None, axis: int = 1,
 ) -> Array:
+    """Spread CS z momentów uśrednionych wzdłuż `axis` (np. przekrojowo po spółkach)."""
     beta, gamma = cs_moments(high, low, close, overnight=overnight, valid=valid)
     with np.errstate(invalid="ignore"):
         return alpha_to_spread(cs_alpha(np.nanmean(beta, axis=axis), np.nanmean(gamma, axis=axis)))
 
 
 def ar_moments(high: Array, low: Array, close: Array, *, valid: NDArray[np.bool_] | None = None) -> Array:
+    """Moment Abdiego–Ranaldo: 4(c_t − η_t)(c_t − η_{t+1}), η = średnia log H i log L."""
     h, l, c = _log(high, low, close)
     eta = 0.5 * (h + l)
     return _mask(4.0 * (c[:-1] - eta[:-1]) * (c[:-1] - eta[1:]), valid)
@@ -84,6 +103,7 @@ def ar_moments(high: Array, low: Array, close: Array, *, valid: NDArray[np.bool_
 def abdi_ranaldo_aggregated(
     high: Array, low: Array, close: Array, *, valid: NDArray[np.bool_] | None = None, axis: int = 1,
 ) -> Array:
+    """Spread AR: signed_sqrt ze średniej momentów wzdłuż `axis`."""
     with np.errstate(invalid="ignore"):
         return signed_sqrt(np.nanmean(ar_moments(high, low, close, valid=valid), axis=axis))
 
@@ -92,6 +112,7 @@ def edge(
     open_: Array, high: Array, low: Array, close: Array, *, valid: NDArray[np.bool_] | None = None,
     axis: int | None = None, sign: bool = True,
 ) -> Array | float:
+    """Estymator EDGE (Ardia, Guidotti, Kroencke 2024) z O, H, L, C; zgodny co do bitu z pakietem `bidask`."""
     o, h, l, c = _log(open_, high, low, close)
     m = 0.5 * (h + l)
     h1, l1, c1, m1 = h[:-1], l[:-1], c[:-1], m[:-1]

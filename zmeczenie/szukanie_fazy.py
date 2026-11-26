@@ -1,3 +1,13 @@
+"""Szukanie z protokołem: czy spread fazowy z fazą *mierzoną* pokonuje benchmarki zmienności?
+
+Warianty (rundy F1–F3) są zdefiniowane w `ROUNDS` i oceniane na dwóch rozłącznych zbiorach rozwojowych.
+Reguła z `wyniki_faza/protokol.txt`: wariant przechodzi do potwierdzenia, jeśli wobec „HAR-RV z zakresem”
+jest istotnie lepszy w obu zbiorach w co najmniej 2 zadaniach i nigdzie istotnie gorszy.
+
+Uwaga: plik jest objęty kontrolą sum z rejestracji (`wyniki_faza_potwierdzenie/`) — zmiana kodu (nie
+docstringów) unieważnia tę kontrolę.
+"""
+
 from __future__ import annotations
 
 import csv
@@ -60,6 +70,7 @@ AGAINST = (("har", HAR), ("best", BEST_NAME), ("sigma", SIGMA))
 
 
 def true_range_columns(panel: Panel, segmentation: Segmentation) -> dict[str, Array]:
+    """Kontrolny benchmark HAR na true range (zakres z poprzednim zamknięciem) w skalach 1, 5, 22."""
     day = pairs_full(segmentation.pair_mask(panel.shape))
     with np.errstate(divide="ignore", invalid="ignore"):
         lh, ll, lc = np.log(panel.high), np.log(panel.low), np.log(panel.close)
@@ -73,11 +84,13 @@ def true_range_columns(panel: Panel, segmentation: Segmentation) -> dict[str, Ar
 
 
 def candidates(rounds: dict[str, dict[str, tuple[str, ...]]] | None = None) -> dict[str, tuple[str, ...]]:
+    """Spłaszcza rundy do słownika {nazwa wariantu: kolumny}."""
     return {name: cols for group in (ROUNDS if rounds is None else rounds).values() for name, cols in group.items()}
 
 
 def backtests(panel: Panel, segmentation: Segmentation, f: Features, tasks=TASKS,
               rounds: dict[str, dict[str, tuple[str, ...]]] | None = None, **kw) -> list[Backtest]:
+    """Backtesty wszystkich wariantów, benchmarków i kontroli HAR-TR dla listy zadań."""
     bank = build_bank(panel, segmentation, f)
     extra = faza.phase_columns(panel, segmentation, r=f.r)
     extra.update(true_range_columns(panel, segmentation))
@@ -93,6 +106,7 @@ def backtests(panel: Panel, segmentation: Segmentation, f: Features, tasks=TASKS
 
 
 def rows_of(label: str, bts: list[Backtest], rounds: dict[str, dict[str, tuple[str, ...]]] | None = None) -> list[dict]:
+    """Wiersze dziennika: zysk względny i przedział 95% każdego wariantu wobec trzech benchmarków."""
     rows = []
     for runda, group in (ROUNDS if rounds is None else rounds).items():
         for name, cols in group.items():
@@ -108,6 +122,7 @@ def rows_of(label: str, bts: list[Backtest], rounds: dict[str, dict[str, tuple[s
 
 
 def qualifies(df: pd.DataFrame, tag: str = "har") -> pd.DataFrame:
+    """Stosuje regułę z protokołu wobec benchmarku `tag`; kolumna `przechodzi` to werdykt."""
     g = df.assign(win=df[f"lo_{tag}"] > 0, loss=df[f"hi_{tag}"] < 0)
     per_set = g.groupby(["wariant", "zbior"]).agg(wins=("win", "sum"), losses=("loss", "sum"), mean=(f"zysk_{tag}", "mean"))
     out = per_set.groupby("wariant").agg(min_wins=("wins", "min"), losses=("losses", "sum"), mean=("mean", "mean"))
@@ -116,6 +131,7 @@ def qualifies(df: pd.DataFrame, tag: str = "har") -> pd.DataFrame:
 
 
 def _acf(x: Array, lag: int) -> float:
+    """Autokorelacja z opóźnieniem `lag` dla całej macierzy (pary skończone, wspólna średnia)."""
     a, b = x[lag:], x[:-lag]
     m = np.isfinite(a) & np.isfinite(b)
     ca, cb = a[m] - a[m].mean(), b[m] - b[m].mean()
@@ -123,6 +139,7 @@ def _acf(x: Array, lag: int) -> float:
 
 
 def diagnostics(panel: Panel, segmentation: Segmentation) -> dict:
+    """Diagnostyki: błąd tożsamości biegunowej, kwantyle kąta φ, siła cyklu kwartalnego różnych nośników."""
     beta, gamma = faza.cs_vector(panel, segmentation, overnight=True)
     beta_r, gamma_r = faza.cs_vector(panel, segmentation, overnight=False)
     A, phi = faza.polar(beta, gamma)
@@ -167,6 +184,7 @@ def _table(df: pd.DataFrame, tag: str, names: list[str]) -> list[str]:
 
 
 def format_report(rows: list[dict], diag: dict[str, dict], sizes: dict[str, int]) -> tuple[str, pd.DataFrame]:
+    """Raport tekstowy szukania i tabela kwalifikacji."""
     df = pd.DataFrame(rows)
     q = qualifies(df)
     n_var = df["wariant"].nunique() - 1
@@ -210,6 +228,7 @@ def format_report(rows: list[dict], diag: dict[str, dict], sizes: dict[str, int]
 
 
 def run(csv_a: str, csv_b: str, out: str = "wyniki_faza", log=print) -> tuple[bool, str]:
+    """Uruchamia szukanie na zbiorach A i B, zapisuje raport i powtórzony dziennik; zwraca (czy coś przeszło, raport)."""
     from . import dane, prognoza
 
     out_p = Path(out)

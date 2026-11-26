@@ -1,3 +1,5 @@
+"""Rysunki raportów (matplotlib): krzywa Wöhlera, skan progu, backtesty, pole płynności."""
+
 from __future__ import annotations
 
 from pathlib import Path

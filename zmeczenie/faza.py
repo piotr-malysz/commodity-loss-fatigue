@@ -1,3 +1,13 @@
+"""Spread fazowy w postaci biegunowej — przebudowa S_w z fazą mierzoną zamiast stałej.
+
+Momenty Corwina–Schultza tworzą wektor  Z = e^{−iπ/4}(√β + i√γ) = A·e^{iφ},  a klasyczne
+α = −(2 + √2)·A·sin φ. Dla czystej dyfuzji E β = E γ, więc kierunek π/4 to kierunek dyfuzji, a faza φ mierzy
+odejście od niego (spread: φ < 0; trend i luki: φ > 0). Moduł A = √(β + γ) to energia zakresu (zmienność).
+
+Moduł buduje też dwie inne „fazy”: fazę cyklu kwartalnego amplitudy (przyczynowa całka Morleta i indeks
+sezonowy) oraz fazę kierunkową (zasięg w dół wobec zasięgu w górę). Wszystkie cechy są przyczynowe.
+"""
+
 from __future__ import annotations
 
 import warnings
@@ -15,14 +25,17 @@ QUARTER_DAYS = 365.25 / 4.0
 
 
 def _ewm(a: Array, tau: float) -> Array:
+    """Przyczynowa średnia wykładnicza wzdłuż osi czasu, stała czasowa `tau` sesji, NaN pomijane."""
     return pd.DataFrame(a).ewm(alpha=1 - np.exp(-1 / tau), ignore_na=True, min_periods=max(3, int(tau))).mean().to_numpy()
 
 
 def _day_mask(pairs: NDArray[np.bool_]) -> NDArray[np.bool_]:
+    """Maska (T, K) dni z ważnym zwrotem: `pair_mask` przesunięta o jeden wiersz (dzień t ↔ para t−1, t)."""
     return np.vstack([np.zeros((1, pairs.shape[1]), bool), pairs])
 
 
 def cs_vector(panel: Panel, segmentation: Segmentation, *, overnight: bool = True) -> tuple[Array, Array]:
+    """Momenty β, γ wyrównane do kalendarza panelu (pierwszy wiersz NaN); `overnight` jak w `cs_moments`."""
     pairs = segmentation.pair_mask(panel.shape)
     beta, gamma = cs_moments(panel.high, panel.low, panel.close, overnight=overnight, valid=pairs)
     pad = np.full((1, panel.shape[1]), np.nan)
@@ -30,25 +43,30 @@ def cs_vector(panel: Panel, segmentation: Segmentation, *, overnight: bool = Tru
 
 
 def polar(beta: Array, gamma: Array) -> tuple[Array, Array]:
+    """Postać biegunowa wektora Z: moduł A = √(β + γ) i kąt φ = atan2(√γ − √β, √γ + √β)."""
     sb, sg = np.sqrt(beta), np.sqrt(gamma)
     return np.sqrt(beta + gamma), np.arctan2(sg - sb, sg + sb)
 
 
 def alpha_from_polar(A: Array, phi: Array) -> Array:
+    """Odtwarza α Corwina–Schultza z postaci biegunowej: α = −(2 + √2)·A·sin φ (tożsamość do 10⁻¹⁶)."""
     return -(2.0 + np.sqrt(2.0)) * A * np.sin(phi)
 
 
 def polar_smoothed(beta: Array, gamma: Array, tau: float) -> tuple[Array, Array]:
+    """Postać biegunowa z momentów wygładzonych EWMA (τ sesji) — kąt ze średnich, nie średnia kątów."""
     return polar(_ewm(beta, tau), _ewm(gamma, tau))
 
 
 def flip_share(beta: Array, gamma: Array, tau: float) -> Array:
+    """Wygładzony udział dni z γ > β („półobroty” wektora za oś dyfuzji)."""
     with np.errstate(invalid="ignore"):
         neg = np.where(np.isfinite(beta) & np.isfinite(gamma), (gamma > beta).astype(float), np.nan)
     return _ewm(neg, tau)
 
 
 def scaling_phase(panel: Panel, segmentation: Segmentation, n: int, tau: float) -> tuple[Array, Array]:
+    """Kąt wektora z zakresu n-dniowego wobec sumy zakresów dziennych — zakresowy odpowiednik ilorazu wariancji."""
     day = _day_mask(segmentation.pair_mask(panel.shape))
     with np.errstate(divide="ignore", invalid="ignore"):
         lh, ll, lc = np.log(panel.high), np.log(panel.low), np.log(panel.close)
@@ -62,6 +80,7 @@ def scaling_phase(panel: Panel, segmentation: Segmentation, n: int, tau: float) 
 
 
 def direction_phase(panel: Panel, segmentation: Segmentation, tau: float) -> Array:
+    """Faza kierunkowa: kąt wektora (zasięg w górę², zasięg w dół²) względem poprzedniego zamknięcia."""
     day = _day_mask(segmentation.pair_mask(panel.shape))
     with np.errstate(divide="ignore", invalid="ignore"):
         lh, ll, lc = np.log(panel.high), np.log(panel.low), np.log(panel.close)
@@ -72,6 +91,7 @@ def direction_phase(panel: Panel, segmentation: Segmentation, tau: float) -> Arr
 
 
 def semivariance_phase(r: Array, tau: float) -> Array:
+    """Faza z semiwariancji: kąt wektora (wygładzone r²⁺, wygładzone r²⁻)."""
     ok = np.isfinite(r)
     pos = np.where(ok, np.where(r > 0, r * r, 0.0), np.nan)
     neg = np.where(ok, np.where(r < 0, r * r, 0.0), np.nan)
@@ -80,6 +100,9 @@ def semivariance_phase(r: Array, tau: float) -> Array:
 
 
 def relative_amplitude(a: Array, window: int = 252, clip: float = 10.0, min_stocks: int = 10) -> Array:
+    """Amplituda względna: wartość podzielona przez medianę przekroju danego dnia, a potem przez własną
+    średnią kroczącą spółki (okno `window`). Usuwa wspólny poziom rynku i poziom spółki; obcięta do [0, clip].
+    """
     ok = np.isfinite(a)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
@@ -94,6 +117,12 @@ def relative_amplitude(a: Array, window: int = 252, clip: float = 10.0, min_stoc
 
 def cycle_resultant(x: Array, period: float = QUARTER_SESSIONS, sigma: float = 3 * QUARTER_SESSIONS,
                     length: int = 8 * QUARTER_SESSIONS, min_count: int = 4 * QUARTER_SESSIONS) -> NDArray[np.complex128]:
+    """Przyczynowa całka Morleta przy okresie `period` (domyślnie kwartał = 63 sesje).
+
+    Jednostronne okno gaussowskie o szerokości `sigma` sięga tylko w przeszłość. Człon `leak` odejmuje wkład
+    samego okna (korekta dopuszczalności przy brakach danych). Wynik: zespolona amplituda cyklu znormalizowana
+    przez wagę okna; NaN, gdy w oknie jest mniej niż `min_count` obserwacji.
+    """
     k = np.arange(length)
     g = np.exp(-0.5 * (k / sigma) ** 2)
     kern = g * np.exp(-2j * np.pi * k / period)
@@ -120,6 +149,10 @@ def cycle_resultant(x: Array, period: float = QUARTER_SESSIONS, sigma: float = 3
 
 def seasonal_index(x: Array, dates: pd.DatetimeIndex, width: int, *, forward: bool, quarters: int = 8,
                    min_share: float = 0.6) -> Array:
+    """Indeks sezonowy: średnia `x` w oknach o szerokości `width` sesji, wypadających dokładnie 1…`quarters`
+    kwartałów wcześniej (po dacie kalendarzowej). `forward=True` bierze okno *po* dacie sprzed q kwartałów —
+    czyli „co działo się w ten sam moment cyklu wtedy” — ale wyłącznie z przeszłości (hi − 1 ≤ t).
+    """
     T, K = x.shape
     ok = np.isfinite(x)
     cs = np.vstack([np.zeros((1, K)), np.cumsum(np.where(ok, x, 0.0), axis=0)])
@@ -141,6 +174,10 @@ def seasonal_index(x: Array, dates: pd.DatetimeIndex, width: int, *, forward: bo
 
 def phase_columns(panel: Panel, segmentation: Segmentation, *, carrier: str = "modul",
                   r: Array | None = None) -> dict[str, Array]:
+    """Wszystkie cechy fazowe dla szukania (`szukanie_fazy`): ln A, kąty φ w kilku skalach, półobroty,
+    fazy kierunkowe, cykl Morleta i indeksy sezonowe. `carrier` wybiera nośnik cyklu: moduł bez korekty luki
+    (`modul`), moduł z korektą (`modul_cs`) albo stary |S_w| (`Sw`).
+    """
     beta, gamma = cs_vector(panel, segmentation, overnight=True)
     cols: dict[str, Array] = {}
     for tau in (22, 66):

@@ -1,3 +1,5 @@
+"""Falki: ciągła transformata Morleta, spójność fazowa z surogatami, jądra przyczynowe (Morlet, Paul, DOG, Haar, Laplace)."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -24,6 +26,7 @@ class CWT:
 def morlet_cwt(
     x: ArrayLike, periods: ArrayLike, *, fc: float = 1.0, fb: float = 2.0, dt: float = 1.0,
 ) -> CWT:
+    """Ciągła transformata Morleta przez FFT ze stożkiem wpływu (dwustronna — tylko do diagnozy, nie do prognozy)."""
     x = np.asarray(x)
     if not np.all(np.isfinite(x)):
         raise ValueError("Sygnał zawiera NaN/inf — usuń lub uzupełnij braki przed CWT.")
@@ -41,6 +44,7 @@ def morlet_cwt(
 
 
 def phase_surrogate(x: ArrayLike, rng: np.random.Generator) -> NDArray[np.float64]:
+    """Surogat z losowymi fazami Fouriera — zachowuje widmo mocy, niszczy zależności fazowe."""
     x = np.asarray(x, dtype=float)
     n = x.size
     X = np.fft.rfft(x - x.mean())
@@ -115,6 +119,7 @@ def morlet_filter(
     x: ArrayLike, periods: ArrayLike, *, fc: float = 1.0, fb: float = 2.0, truncate: float = 3.0,
     causal: bool = True,
 ) -> tuple[NDArray[np.complex128], NDArray[np.float64]]:
+    """Filtr Morleta dla zadanych okresów; `causal=True` używa wyłącznie przeszłości."""
     x = np.asarray(x, dtype=float)
     squeeze = x.ndim == 1
     X2 = x[:, None] if squeeze else x
@@ -134,6 +139,7 @@ KERNELS = ("morlet", "paul", "dog", "haar", "laplace")
 
 
 def kernel(kind: str, period: float, *, causal: bool = True) -> tuple[NDArray[np.complex128], int, float]:
+    """Jądro całki (morlet, paul, dog, haar, laplace): przyczynowe z korektą dopuszczalności (Σh = 0) albo dwustronne; zwraca (h, przesunięcie, normę)."""
     if kind == "morlet":
         h, off, _ = morlet_kernel(period, causal=causal)
         return h, off, float(np.sum(np.abs(h) ** 2))
@@ -177,6 +183,7 @@ def kernel(kind: str, period: float, *, causal: bool = True) -> tuple[NDArray[np
 def integral_transform(
     x: ArrayLike, periods: ArrayLike, kind: str, *, causal: bool = True,
 ) -> tuple[NDArray[np.complex128], NDArray[np.float64]]:
+    """Splot szeregu z jądrem `kernel` wzdłuż osi czasu."""
     x = np.asarray(x)
     X2 = x[:, None] if x.ndim == 1 else x
     T = X2.shape[0]
@@ -192,5 +199,6 @@ def integral_transform(
 
 
 def wrap(angle: ArrayLike) -> NDArray[np.float64]:
+    """Zawija kąt do przedziału (−π, π]."""
     a = np.asarray(angle, dtype=float)
     return np.pi - np.mod(np.pi - a, 2.0 * np.pi)
