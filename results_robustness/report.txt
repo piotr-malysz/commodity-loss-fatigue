@@ -1,0 +1,94 @@
+ROBUSTNESS OF THE RESULT AND STRONGER VOLATILITY BENCHMARKS
+
+=== Set: development ===
+
+A. Size of the gain of “σ + EWMA(S_w)” vs “logit σ” (gain = relative drop in mean log loss):
+   H =  21: log-loss 0.4286 → 0.4224 (Δ +0.0061, +1.43%); Brier 0.1345 → 0.1324 (+1.60%); AUC 0.742 → 0.752
+   H =  63: log-loss 0.6272 → 0.6217 (Δ +0.0055, +0.88%); Brier 0.2184 → 0.2162 (+1.04%); AUC 0.707 → 0.713
+   H = 126: log-loss 0.5718 → 0.5673 (Δ +0.0045, +0.78%); Brier 0.1918 → 0.1899 (+1.00%); AUC 0.685 → 0.691
+
+B. Inference (Δ log-loss > 0 = model better; 95% intervals):
+   H =  21: 117863 rows, but only 944 forecast days; mean Δ +0.0061
+      naive (iid rows): [+0.0055; +0.0066]   — 4.7× narrower than by date with yearly blocks
+      by date, block H      : [+0.0035; +0.0092]  > 0
+      by date, block 4H     : [+0.0036; +0.0093]  > 0
+      by date, block ~1 year: [+0.0039; +0.0092]  > 0
+      years with a gain: 18/19 (sign test p = 0.0000)
+      excl. 2008–2009       : gain +1.51%, CI [+0.0036; +0.0094] > 0
+      excl. 2020            : gain +1.27%, CI [+0.0031; +0.0075] > 0
+      excl. 2008–09 and 2020: gain +1.33%, CI [+0.0029; +0.0077] > 0
+   H =  63: 116799 rows, but only 936 forecast days; mean Δ +0.0055
+      naive (iid rows): [+0.0047; +0.0062]   — 5.7× narrower than by date with yearly blocks
+      by date, block H      : [+0.0017; +0.0098]  > 0
+      by date, block 4H     : [+0.0013; +0.0098]  > 0
+      by date, block ~1 year: [+0.0015; +0.0099]  > 0
+      years with a gain: 15/19 (sign test p = 0.0096)
+      excl. 2008–2009       : gain +0.92%, CI [+0.0014; +0.0103] > 0
+      excl. 2020            : gain +0.87%, CI [+0.0011; +0.0099] > 0
+      excl. 2008–09 and 2020: gain +0.92%, CI [+0.0012; +0.0105] > 0
+   H = 126: 115070 rows, but only 923 forecast days; mean Δ +0.0045
+      naive (iid rows): [+0.0039; +0.0051]   — 8.0× narrower than by date with yearly blocks
+      by date, block H      : [-0.0009; +0.0092]  covers 0
+      by date, block 4H     : [+0.0000; +0.0081]  > 0
+      by date, block ~1 year: [-0.0008; +0.0086]  covers 0
+      years with a gain: 13/19 (sign test p = 0.0835)
+      excl. 2008–2009       : gain +0.61%, CI [-0.0019; +0.0086] covers 0
+      excl. 2020            : gain +0.77%, CI [-0.0010; +0.0091] covers 0
+      excl. 2008–09 and 2020: gain +0.58%, CI [-0.0023; +0.0084] covers 0
+
+C. “σ + EWMA(S_w)” against stronger volatility benchmarks (relative log-loss gain, 95% CI by date):
+   benchmark                                   H = 21            H = 63           H = 126
+   EWMA(r²)                             +0.82% better        +0.53% tie        +0.54% tie
+   EWMA(r²) + Parkinson                    -0.29% tie        -0.17% tie        -0.17% tie
+   Yang–Zhang 22+60                     +0.42% better        +0.28% tie        +0.34% tie
+   HAR-RV with range                     -1.13% worse        -0.36% tie        -0.52% tie
+   GARCH(1,1)                           +0.79% better        +0.69% tie        +1.80% tie
+   best simple volatility                -0.79% worse        -0.09% tie        +1.05% tie
+   (S_w added to the best)                 +0.05% tie        +0.03% tie        -0.06% tie
+
+=== Set: holdout (new stocks) ===
+
+A. Size of the gain of “σ + EWMA(S_w)” vs “logit σ” (gain = relative drop in mean log loss):
+   H =  21: log-loss 0.4550 → 0.4483 (Δ +0.0067, +1.48%); Brier 0.1444 → 0.1417 (+1.86%); AUC 0.727 → 0.735
+   H =  63: log-loss 0.6348 → 0.6287 (Δ +0.0061, +0.96%); Brier 0.2227 → 0.2203 (+1.06%); AUC 0.688 → 0.695
+   H = 126: log-loss 0.6016 → 0.5974 (Δ +0.0042, +0.70%); Brier 0.2045 → 0.2026 (+0.90%); AUC 0.667 → 0.672
+
+B. Inference (Δ log-loss > 0 = model better; 95% intervals):
+   H =  21: 178327 rows, but only 944 forecast days; mean Δ +0.0068
+      naive (iid rows): [+0.0063; +0.0073]   — 5.0× narrower than by date with yearly blocks
+      by date, block H      : [+0.0040; +0.0097]  > 0
+      by date, block 4H     : [+0.0039; +0.0099]  > 0
+      by date, block ~1 year: [+0.0044; +0.0093]  > 0
+      years with a gain: 16/19 (sign test p = 0.0022)
+      excl. 2008–2009       : gain +1.37%, CI [+0.0033; +0.0093] > 0
+      excl. 2020            : gain +1.39%, CI [+0.0035; +0.0086] > 0
+      excl. 2008–09 and 2020: gain +1.24%, CI [+0.0026; +0.0080] > 0
+   H =  63: 176774 rows, but only 936 forecast days; mean Δ +0.0061
+      naive (iid rows): [+0.0055; +0.0067]   — 6.9× narrower than by date with yearly blocks
+      by date, block H      : [+0.0021; +0.0105]  > 0
+      by date, block 4H     : [+0.0018; +0.0099]  > 0
+      by date, block ~1 year: [+0.0019; +0.0100]  > 0
+      years with a gain: 17/19 (sign test p = 0.0004)
+      excl. 2008–2009       : gain +0.89%, CI [+0.0012; +0.0104] > 0
+      excl. 2020            : gain +0.96%, CI [+0.0016; +0.0108] > 0
+      excl. 2008–09 and 2020: gain +0.88%, CI [+0.0008; +0.0108] > 0
+   H = 126: 174253 rows, but only 923 forecast days; mean Δ +0.0042
+      naive (iid rows): [+0.0037; +0.0047]   — 8.7× narrower than by date with yearly blocks
+      by date, block H      : [-0.0009; +0.0086]  covers 0
+      by date, block 4H     : [-0.0001; +0.0081]  covers 0
+      by date, block ~1 year: [-0.0006; +0.0083]  covers 0
+      years with a gain: 10/19 (sign test p = 0.5000)
+      excl. 2008–2009       : gain +0.59%, CI [-0.0014; +0.0082] covers 0
+      excl. 2020            : gain +0.81%, CI [-0.0002; +0.0095] covers 0
+      excl. 2008–09 and 2020: gain +0.71%, CI [-0.0008; +0.0091] covers 0
+
+C. “σ + EWMA(S_w)” against stronger volatility benchmarks (relative log-loss gain, 95% CI by date):
+   benchmark                                   H = 21            H = 63           H = 126
+   EWMA(r²)                             +1.01% better     +0.58% better        +0.48% tie
+   EWMA(r²) + Parkinson                    -0.20% tie        -0.17% tie        -0.31% tie
+   Yang–Zhang 22+60                     +0.64% better     +0.41% better        +0.25% tie
+   HAR-RV with range                     -0.78% worse        -0.22% tie        -0.53% tie
+   GARCH(1,1)                           +1.28% better     +1.05% better     +1.44% better
+   best simple volatility                  -0.36% tie        +0.08% tie        +0.35% tie
+   (S_w added to the best)                 +0.10% tie        +0.06% tie        -0.06% tie
+

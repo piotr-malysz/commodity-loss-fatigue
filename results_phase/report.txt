@@ -1,0 +1,123 @@
+PHASE SPREAD WITH A MEASURED PHASE — DOES IT BEAT THE BENCHMARKS?
+
+Protocol and rules (written down before evaluation): results_phase/protocol.txt; journal of attempts: journal.csv.
+Development sets: A = 125 stocks, B = 190 stocks.
+
+1. Rebuilding the formula
+   Old: S_w = 2·tanh(α·e^{iπ/4}/2) — constant phase, an invertible function of the single series α.
+   New: Z = e^{−iπ/4}(√β + i√γ) = A·e^{iφ};  α = −(2 + √2)·A·sin φ  (spread = modulus × sine of the phase).
+   The angle π/4 is the diffusion direction (E β = E γ); the phase φ measures the departure from it.
+   Set A: identity error 2.2e-16; angle φ (τ = 66) 5/50/95%: -0.78° / +0.19° / +1.15°
+   Set B: identity error 2.2e-16; angle φ (τ = 66) 5/50/95%: -0.74° / +0.20° / +1.16°
+
+2. Carrier of the quarterly cycle — autocorrelation of the relative amplitude at 63 sessions (and background):
+   A: modulus |Z| without gap correction     +0.089  (background +0.027, excess +0.062)
+   A: modulus |Z| with overnight correction  +0.081  (background +0.031, excess +0.051)
+   A: |S_w| (constant phase)                 +0.015  (background +0.007, excess +0.007)
+   B: modulus |Z| without gap correction     +0.100  (background +0.033, excess +0.067)
+   B: modulus |Z| with overnight correction  +0.098  (background +0.036, excess +0.062)
+   B: |S_w| (constant phase)                 +0.017  (background +0.010, excess +0.007)
+   Seasonal index vs relative range over the next 21 sessions — correlation: A +0.10, B +0.13
+
+3. Search — number of variants: 24 (+ the HAR-TR control benchmark). Relative log-loss gain [%];
+   * significantly better, ! significantly worse (95% CI, block bootstrap by date).
+
+   F1 — phases added to “best simple volatility” — against “HAR-RV with range”:
+   variant                                       A H=21    A H=63   A H=126    B H=21    B H=63   B H=126      mean
+   best + CS angle (τ=22)                        -0.29     -0.34     -1.57     -0.35     -0.28     -0.89      -0.62
+   best + CS angle (τ=66)                        -0.20     -0.32     -1.73     -0.34     -0.27     -0.91      -0.63
+   best + scale angle n=5, 22                    -0.37     -0.34     -1.68     -0.41     -0.30     -1.04      -0.69
+   best + half-turns                             -0.19     -0.25     -1.26     -0.35     -0.26     -0.86      -0.53
+   best + Morlet cycle                           -0.33     -0.29     -1.31     -0.38     -0.33     -0.86      -0.58
+   best + season (8 q.)                          -0.29     -0.42     -1.81     -0.34     -0.40     -1.01      -0.71
+   best + season (4 q.)                          -0.22     -0.40     -1.78     -0.32     -0.37     -0.80      -0.65
+   best + Morlet cycle + season (8 q.)           -0.36     -0.42     -1.97     -0.37     -0.44     -1.09      -0.78
+   σ + modulus + CS angle                        -0.67!    -0.17     -0.52     -0.40     +0.01     -0.22      -0.33
+   σ + modulus + Morlet cycle                    -0.57     -0.09     -0.11     -0.25     +0.05     -0.00      -0.16
+   σ + modulus + season (8 q.)                   -0.60     -0.23     -0.45     -0.25     -0.02     -0.20      -0.29
+
+   F2 — HAR on the modulus |Z| and phases added to HAR-RV — against “HAR-RV with range”:
+   variant                                       A H=21    A H=63   A H=126    B H=21    B H=63   B H=126      mean
+   HAR(|Z|)                                      -0.10     -0.09     -0.03     -0.15!    -0.09     -0.06      -0.09
+   HAR(|Z|) + angle (τ=66)                       -0.29!    -0.32!    -0.98!    -0.28!    -0.27!    -0.60      -0.46
+   HAR(|Z|) + corrected angle (τ=66)             -0.11     -0.19     -0.63     -0.16!    -0.15     -0.32      -0.26
+   HAR(|Z|) + cycle                              -0.01     -0.05     -0.09     +0.04     -0.06     -0.04      -0.03
+   HAR(|Z|) + angle + cycle                      -0.17     -0.27!    -1.09!    -0.10     -0.24!    -0.60      -0.41
+   HAR-RV + angle (τ=66)                         -0.11     -0.19     -0.95!    -0.17!    -0.18!    -0.57!     -0.36
+   HAR-RV + cycle                                +0.07     +0.03     -0.06     +0.16     +0.03     +0.02      +0.04
+   HAR-RV + angle + cycle                        +0.01     -0.14     -1.07!    +0.01     -0.16     -0.58!     -0.32
+   HAR-TR (control)                              -0.39!    -0.25     -0.25     -0.41!    -0.28     -0.30      -0.31
+
+   F3 — directional phase and seasonal index on HAR-RV — against “HAR-RV with range”:
+   variant                                       A H=21    A H=63   A H=126    B H=21    B H=63   B H=126      mean
+   HAR-RV + range asymmetry (τ=22)               -0.05     -0.13     -0.26!    +0.05     -0.07!    -0.13!     -0.10
+   HAR-RV + range asymmetry (τ=66)               -0.02     +0.02     -0.33     -0.01     -0.04     -0.16      -0.09
+   HAR-RV + return asymmetry (τ=22)              -0.01     -0.15!    -0.08     +0.06     -0.07!    -0.10      -0.06
+   HAR-RV + season (4 q.)                        +0.12*    -0.09     -0.33     +0.19*    -0.03     -0.08      -0.04
+   HAR-RV + range asymmetry (τ=22) + cycle       +0.03     -0.10     -0.32!    +0.21     -0.04     -0.11      -0.06
+
+   F1 — phases added to “best simple volatility” — against “best simple volatility”:
+   variant                                       A H=21    A H=63   A H=126    B H=21    B H=63   B H=126      mean
+   best + CS angle (τ=22)                        +0.05     -0.04     -0.34     +0.12     +0.04     -0.07      -0.04
+   best + CS angle (τ=66)                        +0.15*    -0.02     -0.50     +0.13*    +0.05     -0.08      -0.05
+   best + scale angle n=5, 22                    -0.03     -0.04     -0.46     +0.06     +0.02     -0.22!     -0.11
+   best + half-turns                             +0.15     +0.05     -0.04     +0.12     +0.06     -0.04      +0.05
+   best + Morlet cycle                           +0.01     +0.01     -0.08     +0.09     -0.01     -0.04      -0.00
+   best + season (8 q.)                          +0.05     -0.12     -0.58     +0.13*    -0.08     -0.18      -0.13
+   best + season (4 q.)                          +0.12*    -0.10     -0.55     +0.15*    -0.05     +0.02      -0.07
+   best + Morlet cycle + season (8 q.)           -0.02     -0.12     -0.74     +0.10     -0.12     -0.27      -0.19
+   σ + modulus + CS angle                        -0.33     +0.13     +0.69     +0.07     +0.33     +0.60      +0.25
+   σ + modulus + Morlet cycle                    -0.23     +0.21     +1.10     +0.22     +0.37     +0.82      +0.41
+   σ + modulus + season (8 q.)                   -0.25     +0.07     +0.76     +0.22     +0.30     +0.62      +0.29
+
+   F2 — HAR on the modulus |Z| and phases added to HAR-RV — against “best simple volatility”:
+   variant                                       A H=21    A H=63   A H=126    B H=21    B H=63   B H=126      mean
+   HAR(|Z|)                                      +0.24     +0.21     +1.18     +0.32     +0.23     +0.75      +0.49
+   HAR(|Z|) + angle (τ=66)                       +0.05     -0.02     +0.24     +0.19     +0.05     +0.23      +0.12
+   HAR(|Z|) + corrected angle (τ=66)             +0.23     +0.11     +0.59     +0.31     +0.17     +0.50      +0.32
+   HAR(|Z|) + cycle                              +0.33     +0.25     +1.12     +0.51*    +0.26     +0.78      +0.54
+   HAR(|Z|) + angle + cycle                      +0.17     +0.03     +0.13     +0.37     +0.08     +0.22      +0.17
+   HAR-RV + angle (τ=66)                         +0.23     +0.12     +0.27     +0.30     +0.13     +0.25      +0.22
+   HAR-RV + cycle                                +0.42     +0.33     +1.15     +0.63*    +0.35     +0.84      +0.62
+   HAR-RV + angle + cycle                        +0.35     +0.16     +0.16     +0.48*    +0.16     +0.24      +0.26
+   HAR-TR (control)                              -0.05     +0.06     +0.96     +0.06     +0.04     +0.52      +0.26
+
+   F3 — directional phase and seasonal index on HAR-RV — against “best simple volatility”:
+   variant                                       A H=21    A H=63   A H=126    B H=21    B H=63   B H=126      mean
+   HAR-RV + range asymmetry (τ=22)               +0.29     +0.17     +0.95     +0.52*    +0.25     +0.69      +0.48
+   HAR-RV + range asymmetry (τ=66)               +0.32     +0.32     +0.88     +0.46*    +0.28     +0.66      +0.49
+   HAR-RV + return asymmetry (τ=22)              +0.33     +0.16     +1.12     +0.53*    +0.25     +0.72      +0.52
+   HAR-RV + season (4 q.)                        +0.46*    +0.21     +0.88     +0.66*    +0.29     +0.74      +0.54
+   HAR-RV + range asymmetry (τ=22) + cycle       +0.37     +0.21     +0.89     +0.68*    +0.27     +0.70      +0.52
+
+4. Protocol rule against the strongest benchmark (“HAR-RV with range”):
+   a variant goes on to confirmation if significantly better in BOTH sets in ≥ 2 of 3 tasks, nowhere significantly worse.
+   variant                                         min. wins       losses    mean gain  passes
+   HAR-RV + cycle                                          0            0       +0.04%  no
+   HAR(|Z|) + cycle                                        0            0       -0.03%  no
+   HAR-RV + season (4 q.)                                  1            0       -0.04%  no
+   HAR-RV + range asymmetry (τ=22) + cycle                 0            1       -0.06%  no
+   HAR-RV + return asymmetry (τ=22)                        0            2       -0.06%  no
+   HAR(|Z|)                                                0            1       -0.09%  no
+   HAR-RV + range asymmetry (τ=66)                         0            0       -0.09%  no
+   HAR-RV + range asymmetry (τ=22)                         0            3       -0.10%  no
+   σ + modulus + Morlet cycle                              0            0       -0.16%  no
+   HAR(|Z|) + corrected angle (τ=66)                       0            1       -0.26%  no
+   σ + modulus + season (8 q.)                             0            0       -0.29%  no
+   HAR-RV + angle + cycle                                  0            2       -0.32%  no
+   σ + modulus + CS angle                                  0            1       -0.33%  no
+   HAR-RV + angle (τ=66)                                   0            4       -0.36%  no
+   HAR(|Z|) + angle + cycle                                0            3       -0.41%  no
+   HAR(|Z|) + angle (τ=66)                                 0            5       -0.46%  no
+   best + half-turns                                       0            0       -0.53%  no
+   best + Morlet cycle                                     0            0       -0.58%  no
+   best + CS angle (τ=22)                                  0            0       -0.62%  no
+   best + CS angle (τ=66)                                  0            0       -0.63%  no
+   best + season (4 q.)                                    0            0       -0.65%  no
+   best + scale angle n=5, 22                              0            0       -0.69%  no
+   best + season (8 q.)                                    0            0       -0.71%  no
+   best + Morlet cycle + season (8 q.)                     0            0       -0.78%  no
+
+5. VERDICT
+   NO variant meets the rule. The phase spread with a measured phase does NOT beat the strongest benchmark.
+   Confirmation on fresh stocks was not run — there is nothing to confirm.

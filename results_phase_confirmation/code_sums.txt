@@ -1,0 +1,15 @@
+SHA-256 SUMS OF THE CODE DEFINING THE TEST, AFTER TRANSLATION TO ENGLISH — recorded 2026-11-26
+=============================================================================================
+The code that defines the confirmation test was registered on 2026-11-14 (registration.txt, item 9) with the sums
+of the original, Polish-language files. On 2026-11-26 the code was translated to English: module and file names,
+identifiers, string labels (variant, benchmark and column names), comments and docstrings. The computations were
+not changed. The sums below are byte sums of the translated files; phase_confirmation.check_hashes accepts a file
+if its byte sum matches this list or its syntax-tree sum matches ast_sums.txt.
+
+   5ff680b08e77e2df8c6087c87122b17daa7652a4d6533d1684790622d5706693  market_fatigue/phase.py
+   de53896b4e7f2730ef7aea15723116813a20fd28576027b56336f6294643e57b  market_fatigue/phase_search.py
+   8c9391ae2c3febcb5340e630ddd67d289a6fbc3ae363d4c19e5e519e94d24c48  market_fatigue/search.py
+   6c3d8013fd943693f921f54912c15dbdc631027c05b818e8115411ca76f172e4  market_fatigue/forecast.py
+   3821c2314d3a59c3013e6b6779fbea10462ab88aa009e257259e9df60f0f8d19  market_fatigue/robustness.py
+   1084320296153822d5cdcf834a0eb721d2d4dc84d9114f2d3f3011a47724db86  market_fatigue/data.py
+   04a1065519b75b6299c94edef1d1563214e2ab8601a04cc95b7f5eb96c1342d5  results_phase_confirmation/candidates.csv
