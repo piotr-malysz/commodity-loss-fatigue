@@ -22,3 +22,21 @@ packages = ["market_fatigue"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+# Registered code: its SHA-256 sums (results_phase_confirmation/code_sums.txt) must not change,
+# so neither `ruff format` nor `ruff check --fix` may touch these files.
+extend-exclude = [
+    "market_fatigue/phase.py",
+    "market_fatigue/phase_search.py",
+    "market_fatigue/search.py",
+    "market_fatigue/forecast.py",
+    "market_fatigue/robustness.py",
+    "market_fatigue/data.py",
+]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+ignore = ["E731", "E741"]  # lambdas for small helpers; h, l, c = high, low, close

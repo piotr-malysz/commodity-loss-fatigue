@@ -33,7 +33,7 @@ def test_segmentation_cuts_bad_print_and_event(panel):
     k = int(np.flatnonzero(bad.tickers == name)[0])
     t = int(bad.dates.get_loc(when))
     assert all(not (s.start < t < s.stop) for s in seg.segments if s.ticker == k)
-    assert seg.pair_mask(bad.shape)[t - 1, k] == False
+    assert not seg.pair_mask(bad.shape)[t - 1, k]
 
 
 def test_market_crash_with_rebound_is_not_a_bad_print(panel):

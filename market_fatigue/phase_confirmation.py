@@ -268,7 +268,7 @@ def format_report(info: dict, main: SetResult, oot: SetResult | None, index_of: 
              f"2. PRIMARY TEST — “{VARIANT}” against “{AGAINST}”, drawdown ≥ {L:.0%} within {H} sessions",
              f"   forecasts: {_n(c['n'])} (forecast days: {c['days']}); benchmark log loss {log_loss(bt.p[AGAINST], bt.y).mean():.5f}",
              f"   relative log-loss gain: {_pct(c['rel_gain'])}, {LEVEL:.0%} interval: {_ci(c)}",
-             f"   (development sets: A +0.12%, B +0.19%, both significant)",
+             "   (development sets: A +0.12%, B +0.19%, both significant)",
              f"   VERDICT: {v}", ""]
 
     lines += ["3. Descriptive analyses (no effect on the verdict)", "",

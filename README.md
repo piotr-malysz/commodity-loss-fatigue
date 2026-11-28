@@ -102,6 +102,10 @@ The following ideas were tested and rejected; their code and results were remove
 - The code, file names and reports were translated from Polish to English after all analyses. The SHA-256 sums in
   `results_phase_confirmation/registration.txt` refer to the original source; the automatic check uses the sums of
   the translated files (`code_sums.txt`, `ast_sums.txt`).
+- The byte sums hold on any platform as long as the files are not reformatted: `.gitattributes` stops Git from
+  converting their line endings, and `pyproject.toml` excludes them from `ruff`. The syntax-tree sums were recorded
+  with Python 3.13 and may not match on other versions, because `ast.dump` output changes between releases. CI checks
+  the sums on Python 3.10 and 3.13.
 
 ## Running
 

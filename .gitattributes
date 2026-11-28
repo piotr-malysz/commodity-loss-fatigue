@@ -1,0 +1,14 @@
+# Normalize text files to LF in the repository and in every checkout.
+* text=auto eol=lf
+
+# Files whose SHA-256 byte sums are registered in results_phase_confirmation/code_sums.txt.
+# Git must never convert their line endings (core.autocrlf on Windows would break the sums).
+market_fatigue/phase.py -text
+market_fatigue/phase_search.py -text
+market_fatigue/search.py -text
+market_fatigue/forecast.py -text
+market_fatigue/robustness.py -text
+market_fatigue/data.py -text
+results_phase_confirmation/candidates.csv -text
+
+*.png binary
