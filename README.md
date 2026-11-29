@@ -93,7 +93,10 @@ The following ideas were tested and rejected; their code and results were remove
 
 ## Limitations
 - **Survivorship bias:** all sets come from today's index compositions, so the stocks that fell the most dropped out
-  of the sample. The calibration is shifted; the model ranking may survive, but it does not have to.
+  of the sample. The calibration is shifted; the model ranking may survive, but it does not have to. The
+  `membership` command (below) keeps each stock only on the days it was an index member, which removes the
+  look-ahead in the choice of stocks; stocks that left the index for good still have to be added with their own
+  price history.
 - Yahoo prices are adjusted for dividends and splits (O/H/L/C ratios within a session are preserved).
 - The independence of the confirmation is cross-sectional, not temporal. Sets A, B and C are used up; the 1990–2004
   years of stocks A and B remain untouched.
@@ -129,6 +132,15 @@ python download_data.py --set fresh --start 1990-01-01 --end 2026-11-11 --file m
 python -m market_fatigue phase-confirm --csv market_data/sp_fresh.csv
 ```
 
+Point-in-time constituents (against survivorship bias): given a CSV of historical S&P 500 compositions with
+columns `date,tickers` (for example the public history in `fja05680/sp500`), write a copy of a price file in which
+each stock appears only while it was in the index, and rerun any command on it:
+
+```bash
+python -m market_fatigue membership --csv market_data/sp_large.csv --members sp500_history.csv --out market_data/sp_large_pit.csv
+python -m market_fatigue robustness --csv market_data/sp_large_pit.csv --holdout market_data/sp_holdout_pit.csv
+```
+
 ## Structure
 
 | Module | What it does |
@@ -142,6 +154,7 @@ python -m market_fatigue phase-confirm --csv market_data/sp_fresh.csv
 | `robustness.py` | volatility benchmarks (Yang–Zhang, GARCH, HAR-RV with range) and sensitivity tests |
 | `economics.py` | risk-reduction rules, net Sharpe, turnover |
 | `phase.py`, `phase_search.py`, `phase_confirmation.py` | phase spread in polar form, search under a protocol, confirmation |
+| `membership.py` | point-in-time index membership filter (outside the registered code, so the code sums still hold) |
 
 ## Tests
 

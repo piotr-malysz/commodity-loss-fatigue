@@ -1,4 +1,4 @@
-"""Command-line interface: `wohler`, `phase-spread`, `robustness`, `economics`, `phase`, `phase-confirm`.
+"""Command-line interface: `wohler`, `phase-spread`, `robustness`, `economics`, `phase`, `phase-confirm`, `membership`.
 
 Each subcommand loads the data, runs the corresponding module and writes a report to its own `results_*` folder.
 """
@@ -150,6 +150,16 @@ def run_phase_spread(args) -> int:
     return 0
 
 
+def run_membership(args) -> int:
+    from . import membership
+
+    info = membership.filter_csv(args.csv, args.members, args.out)
+    print(f"kept {info['rows_kept']} of {info['rows_in']} rows ({info['share_kept']:.1%}); "
+          f"{info['stocks_never_member']} of {info['stocks']} stocks never in the index in the file's period")
+    print(f"wrote {args.out}: run any subcommand on it to repeat the analysis on point-in-time constituents")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parses the arguments and runs the chosen subcommand; returns the process exit code."""
     ap = argparse.ArgumentParser(prog="python -m market_fatigue")
@@ -191,5 +201,10 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--boot", type=int, default=400, help="bootstrap replications over stocks")
     w.add_argument("--gbm", type=int, default=20, help="GBM benchmark replications")
     w.set_defaults(func=run_wohler, cmd="wohler")
+    mb = sub.add_parser("membership", help="keep each stock only while it was an index member (against survivorship bias)")
+    mb.add_argument("--csv", required=True, help="long price CSV to filter")
+    mb.add_argument("--members", required=True, help="CSV date,tickers of historical index compositions")
+    mb.add_argument("--out", required=True, help="filtered CSV to write")
+    mb.set_defaults(func=run_membership, cmd="membership")
     args = ap.parse_args(argv)
     return args.func(args)
