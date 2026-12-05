@@ -6,8 +6,11 @@ is “failure”, volatility is the “stress amplitude”, and the time to a dr
 estimator. Data: 125 + 190 S&P 500 stocks (2005–2026) as development sets and 321 fresh S&P 500 and MidCap 400
 stocks for a one-off confirmation.
 
-**Result: most of the claims do not hold up.** The Wöhler curve is steeper than for a diffusion, but well-known
-stylized facts explain it. The only forecasting gain comes from intraday-range (H/L) volatility, known since 1980.
+**Result: most of the claims do not hold up.** The published Wöhler slope m̂ ≈ 2 is close to an identity, because σ
+was measured inside the episode; with σ measured before the episode the curve is *flatter* than for a diffusion
+(m̂ ≈ 1.5 against 2.0 for a GBM), exactly as in a block bootstrap of the stocks' own returns (`wohler-check`). The
+only forecasting gain comes from intraday-range (H/L) volatility, known since 1980; per-stock GARCH-t, idiosyncratic
+volatility and beta (the top drawdown predictors in the literature) and the parameter-free theory do not beat it.
 The phase spread — also when rebuilt with a measured phase — does not beat HAR-RV with ranges. The only new effect
 confirmed on fresh stocks is a quarterly cycle in the intraday range: +0.15% log loss at 21 sessions, which does not
 replicate in 1990–2004.
@@ -16,12 +19,34 @@ replicate in 1990–2004.
 
 ## Results
 
-### 1. Wöhler curve (`results_wohler/`)
-- **Steepness:** m̂ = 2.02 [1.95; 2.11] versus 1.85 ± 0.05 for a GBM with the same volatilities. The mechanism is
-  volatility clustering and fat tails: calm episodes live ~1.8× longer than a diffusion predicts, turbulent ones
-  ~0.8× shorter. The fatigue metaphor adds nothing here.
+### 1. Wöhler curve (`results_wohler/`, corrected in `results_wohler_check/`)
+- **Published fit:** m̂ = 2.02 [1.95; 2.11] versus 1.85 ± 0.05 for a GBM with the same volatilities, with σ measured
+  *inside* the episode and only completed episodes with N ≥ 10. That m̂ ≈ 2 is close to an identity: N·σ̂² ≈ Σr² is
+  algebra and Σr²/D² ≈ 1 holds on average for any martingale (Miner's sum), so m̂ ≈ 2 − slope(ln Σr²/D² on ln σ)
+  = 2.06 (development) and 1.94 (holdout). Binning by in-episode σ also selects on the outcome: the pattern "calm
+  episodes live ~1.8× longer than a diffusion, turbulent ones ~0.8×" disappears when σ is measured beforehand.
+- **Check with σ measured before the episode** (250 sessions, censored log-normal AFT; AIC prefers it to Weibull by
+  156 and 368):
+
+  | L = 20% | development (125) | holdout (188) |
+  |---|---|---|
+  | m̂, ex-ante σ | **1.54** | **1.46** |
+  | 95% CI by stocks | [1.44; 1.64] | [1.40; 1.52] |
+  | 95% CI by stocks × 2-quarter blocks | [0.80; 2.03] | [0.73; 2.02] |
+  | same procedure, GBM | 2.01 ± 0.04 | 1.95 ± 0.04 |
+  | same procedure, block bootstrap of own returns | 1.53 ± 0.06 | 1.42 ± 0.05 |
+  | KM median / theoretical median, σ deciles | 0.72–0.99 | 0.72–1.05 |
+
+  The curve is flatter than for a diffusion, and a stationary block bootstrap of each stock's own returns (fat
+  tails, short-range volatility clustering, no fatigue) reproduces it. Episodes live up to ~30% shorter than the
+  theory with drift and daily monitoring, most at low σ. Against the theory itself (ln N = ln median_theory + a + b·ln σ/σ*):
+  a = −0.47 [−0.98; 0.03], b = +0.50 [0.01; 1.26] (development, stocks × quarters); the same procedure gives
+  b = +0.10 on a GBM and +0.53 on the block bootstrap, so the shape is what noisy ex-ante σ does, not the material.
+  Intervals that resample calendar quarters jointly for all stocks are ~5× wider than the stock bootstrap.
+
+  ![Wöhler check: life relative to the theory by ex-ante vs in-episode σ, and the exponent by method](results_wohler_check/fig_check_dev.png)
 - **The ductile–brittle transition is not confirmed:** the excess over GBM *decreases* with the threshold L
-  (+0.31 at 10% → +0.15 at 30%), whereas the hypothesis was that it increases.
+  (+0.31 at 10% → +0.15 at 30%, published fit), whereas the hypothesis was that it increases.
 
 ### 2. Drawdown forecasting (`results_search/`, `results_robustness/`)
 Task: the probability of a drawdown of L within H sessions, walk-forward logit. Out of 15 variants of the phase
@@ -42,6 +67,23 @@ intraday-range volatility** (Parkinson 1980; Garman, Klass 1980; Alizadeh, Brand
 The result is robust: it holds with bootstrap blocks up to a year (21 and 63 sessions), in 16 of 19 years
 (p = 0.002) and after excluding 2008–2009 and 2020 (+1.24%, significant). A naive row bootstrap would give intervals
 5–9× narrower.
+
+### 2b. Extra benchmarks from the literature (`results_benchmarks/`)
+Same walk-forward rows and bootstrap over days. Relative log-loss gain against “best simple volatility”
+(holdout; development in brackets), at H = 21 / 63 / 126 sessions:
+
+| candidate | 21 | 63 | 126 |
+|---|---|---|---|
+| GARCH(1,1)-t, per-stock parameters, α + β from 0.3 | **−1.26%** (**−1.52%**) | −0.54% (−0.65%) | −0.89% (−0.65%) |
+| best + GARCH-t | −0.01% (−0.17%) | +0.07% (−0.14%) | −0.00% (−0.37%) |
+| best + idiosyncratic vol + β (Goldberg & Mouti 2022) | −0.15% (−0.14%) | −0.39% (−0.40%) | −1.45% (−2.39%) |
+| theory P(τ ≤ H), GARCH-t σ̄, drift, BGK — no fitted coefficients | **−5.6%** (−5.4%) | **−11.6%** (−9.1%) | **−12.0%** (−7.9%) |
+
+Bold: the 95% interval excludes zero (also with ~1-year blocks); the rest are ties. GARCH-t is better than the
+registered Gaussian GARCH with one shared (α, β), but neither beats range volatility. Idiosyncratic volatility and
+beta add nothing once total volatility is in. The parameter-free theory ranks like σ (AUC 0.66–0.75), but its
+probabilities are too high on average (e.g. 37% predicted against 28.5% observed at H = 126 with GARCH-t) and too
+extreme, so the fitted logit beats it; fed with σ₆₀ it loses even more (−10% to −18%).
 
 ### 3. Economic significance (`results_economics/`)
 Registered rule: every 5 sessions an equal-weight portfolio excludes the stocks with the highest p̂ (cost 10 bp).
@@ -88,6 +130,9 @@ The following ideas were tested and rejected; their code and results were remove
 - Block bootstrap by date: the loss difference is first averaged over the stocks of each day (~940 effective days,
   not 175 thousand rows).
 - Registrations and protocols before evaluation, disjoint sets A / B / C, one-off confirmations, Bonferroni.
+- Wöhler check: σ from 250 sessions before each episode, censored log-normal AFT fitted on calendar-quarter pieces
+  of the episodes (counting-process form, so the likelihood equals the whole-episode one), bootstrap of moving
+  2-quarter blocks shared by all stocks, crossed with stocks; the theory median enters as an offset.
 - Theory: the full distribution of the time to drawdown (Laplace-transform inversion with Talbot's method), the
   Broadie–Glasserman–Kou correction for daily monitoring, Kaplan–Meier medians compared with the theoretical median.
 
@@ -118,6 +163,8 @@ The data are not in the repository (Yahoo Finance licence). Each command writes 
 
 ```bash
 python -m market_fatigue wohler       --csv market_data/sp_large.csv
+python -m market_fatigue wohler-check --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
+python -m market_fatigue benchmarks   --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
 python -m market_fatigue phase-spread --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
 python -m market_fatigue robustness   --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
 python -m market_fatigue economics    --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
@@ -155,6 +202,8 @@ python -m market_fatigue robustness --csv market_data/sp_large_pit.csv --holdout
 | `economics.py` | risk-reduction rules, net Sharpe, turnover |
 | `phase.py`, `phase_search.py`, `phase_confirmation.py` | phase spread in polar form, search under a protocol, confirmation |
 | `membership.py` | point-in-time index membership filter (outside the registered code, so the code sums still hold) |
+| `survival.py` | Wöhler check: ex-ante σ, censored AFT on quarter pieces, quarter-block bootstrap, test against the drift curve, null panels |
+| `benchmarks.py` | per-stock GARCH-t, idiosyncratic volatility and beta, parameter-free theory forecasts (registered modules only imported) |
 
 ## Tests
 

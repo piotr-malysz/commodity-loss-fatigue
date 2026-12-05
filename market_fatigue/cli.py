@@ -1,4 +1,5 @@
-"""Command-line interface: `wohler`, `phase-spread`, `robustness`, `economics`, `phase`, `phase-confirm`, `membership`.
+"""Command-line interface: `wohler`, `wohler-check`, `phase-spread`, `robustness`, `benchmarks`, `economics`, `phase`,
+`phase-confirm`, `membership`.
 
 Each subcommand loads the data, runs the corresponding module and writes a report to its own `results_*` folder.
 """
@@ -74,6 +75,36 @@ def run_wohler(args) -> int:
     return 0
 
 
+def run_wohler_check(args) -> int:
+    from . import survival
+
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    sections = []
+    results = {}
+    for label, path, events in (("development", args.csv, None), ("holdout (new stocks)", args.holdout, {})):
+        if path is None:
+            continue
+        p = data.load_csv(path)
+        ev = dict(data.DEFAULT_EVENTS) if events is None else events
+        if args.events:
+            ev.update(data.load_events(args.events))
+        seg = data.segment_panel(p, ev)
+        print(f"▸ {label}: {p.shape[1]} stocks × {p.shape[0]} sessions …", flush=True)
+        res = survival.analyze(p, seg, args.L, window=args.window, n_boot=args.boot, block=args.block,
+                               n_null=args.null, seed=args.seed)
+        txt = f"=== Set: {label} ===\n" + survival.format_report(res)
+        print(txt)
+        sections.append(txt)
+        results[label] = survival.to_json(res)
+        survival.fig_check(res, out / f"fig_check_{'dev' if label == 'development' else 'holdout'}.png")
+    (out / "report.txt").write_text("\n\n".join(sections) + "\n", encoding="utf-8")
+    (out / "results.json").write_text(json.dumps(results, indent=2, ensure_ascii=False, default=float), encoding="utf-8")
+    print(f"\nDone in {time.time() - t0:.0f} s → {out.resolve()}")
+    return 0
+
+
 def run_robustness(args) -> int:
     from . import robustness, search
 
@@ -92,6 +123,27 @@ def run_robustness(args) -> int:
     years = {f"{lab} H={bt.H}": robustness.robustness(bt)["by_year"] for lab, bts in sets.items() for bt in bts}
     pd.DataFrame(years).to_csv(out / "gain_by_year.csv")
     print(f"\nResults → {out.resolve()}")
+    return 0
+
+
+def run_benchmarks(args) -> int:
+    from . import benchmarks
+
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    sets = {}
+    for label, path, events in (("development", args.csv, None), ("holdout (new stocks)", args.holdout, {})):
+        p = data.load_csv(path)
+        seg = data.segment_panel(p, events)
+        f = forecast_features(p, seg)
+        print(f"▸ {label}: {p.shape[1]} stocks — walk-forward with extra benchmarks …", flush=True)
+        sets[label] = benchmarks.run(p, seg, f)
+    txt = benchmarks.format_report(sets)
+    print("\n" + txt)
+    (out / "report.txt").write_text(txt + "\n", encoding="utf-8")
+    benchmarks.to_frame(sets).to_csv(out / "table.csv", index=False)
+    print(f"\nDone in {time.time() - t0:.0f} s → {out.resolve()}")
     return 0
 
 
@@ -186,6 +238,12 @@ def main(argv: list[str] | None = None) -> int:
     pc.add_argument("--out", default="results_phase_confirmation")
     pc.add_argument("--force", action="store_true", help="run even if the code sums do not match the registered ones")
     pc.set_defaults(func=run_phase_confirm, cmd="phase-confirm")
+    bm = sub.add_parser("benchmarks", help="extra benchmarks from the literature: per-stock GARCH-t, idiosyncratic "
+                        "volatility and beta, parameter-free theory")
+    bm.add_argument("--csv", required=True)
+    bm.add_argument("--holdout", required=True)
+    bm.add_argument("--out", default="results_benchmarks")
+    bm.set_defaults(func=run_benchmarks, cmd="benchmarks")
     ec = sub.add_parser("economics", help="economic significance: a simple risk-reduction rule (registration in results_economics/)")
     ec.add_argument("--csv", required=True)
     ec.add_argument("--holdout", required=True)
@@ -201,6 +259,19 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--boot", type=int, default=400, help="bootstrap replications over stocks")
     w.add_argument("--gbm", type=int, default=20, help="GBM benchmark replications")
     w.set_defaults(func=run_wohler, cmd="wohler")
+    wc = sub.add_parser("wohler-check", help="Wöhler curve with ex-ante σ, censored AFT, quarter-block bootstrap "
+                        "and a test against the drift curve")
+    wc.add_argument("--csv", required=True)
+    wc.add_argument("--holdout", help="optional second (new-stock) set")
+    wc.add_argument("--events", help="CSV ticker,date with additional corporate events")
+    wc.add_argument("--out", default="results_wohler_check")
+    wc.add_argument("--L", type=float, default=0.20)
+    wc.add_argument("--window", type=int, default=250, help="sessions for the ex-ante σ")
+    wc.add_argument("--boot", type=int, default=300, help="bootstrap replications per scheme")
+    wc.add_argument("--block", type=int, default=2, help="moving block length in calendar quarters")
+    wc.add_argument("--null", type=int, default=10, help="replications of each null panel")
+    wc.add_argument("--seed", type=int, default=0)
+    wc.set_defaults(func=run_wohler_check, cmd="wohler-check")
     mb = sub.add_parser("membership", help="keep each stock only while it was an index member (against survivorship bias)")
     mb.add_argument("--csv", required=True, help="long price CSV to filter")
     mb.add_argument("--members", required=True, help="CSV date,tickers of historical index compositions")
