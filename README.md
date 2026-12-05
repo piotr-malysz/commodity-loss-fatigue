@@ -13,9 +13,12 @@ only forecasting gain comes from intraday-range (H/L) volatility, known since 19
 volatility and beta (the top drawdown predictors in the literature) and the parameter-free theory do not beat it,
 and neither do bridge-engineering tools: rainflow counting with the Eurocode damage-equivalent range, Miner damage
 since the last failure, and analogues of the beam deflection curve, cable tension, Euler buckling and natural frequency.
-The phase spread — also when rebuilt with a measured phase — does not beat HAR-RV with ranges. The only new effect
-confirmed on fresh stocks is a quarterly cycle in the intraday range: +0.15% log loss at 21 sessions, which does not
-replicate in 1990–2004.
+The phase spread — also when rebuilt with a measured phase — does not beat HAR-RV with ranges. The only effect
+confirmed on fresh stocks is a quarterly cycle in the intraday range (+0.15% log loss at 21 sessions), which does
+not replicate in 1990–2004. It is not new: it is the earnings season. Stock volatility rises around quarterly
+earnings releases (Beaver 1968; Patton and Verardo 2012), and returns follow a cycle between consecutive releases
+(Linnainmaa and Zhang 2018). The test here confirms that a known calendar of firm news carries information about
+drawdown risk; it does not support the material-fatigue hypothesis.
 
 ![Market Wöhler curve: time to a drawdown ≥ 20% as a function of volatility, 2875 episodes](results_wohler/fig1_wohler.png)
 
@@ -144,7 +147,8 @@ with a rule written down before evaluation (`results_phase/protocol.txt`): signi
 range in both sets in ≥ 2 of 3 tasks and nowhere worse. **No variant meets it.** The angle φ hurts, the directional
 phase adds nothing.
 
-The only repeatable effect is the quarterly cycle (earnings releases) at 21 sessions: +0.12% and +0.19%. Although
+The only repeatable effect is the quarterly cycle (earnings releases, a known source of volatility; see the
+references) at 21 sessions: +0.12% and +0.19%. Although
 it did not meet the rule, I tested it once, with a registration and SHA-256 sums of the code written down before
 the prices were downloaded — a deviation from the protocol, recorded in `protocol.txt`:
 
@@ -258,6 +262,36 @@ The tests check, among other things, the absence of look-ahead in the whole pipe
 bootstrap, agreement of the time-to-drawdown distribution with the exact series and with Monte Carlo, recovery of
 the Corwin–Schultz α from the polar form to 10⁻¹³, agreement of EDGE with the `bidask` package, and the check of the
 registered code sums.
+
+## References
+
+- Alizadeh S., Brandt M. W., Diebold F. X. (2002), Range-based estimation of stochastic volatility models, Journal of
+  Finance 57(3), 1047-1091.
+- Ang A., Hodrick R. J., Xing Y., Zhang X. (2006), The cross-section of volatility and expected returns, Journal of
+  Finance 61(1), 259-299.
+- Basquin O. H. (1910), The exponential law of endurance tests, Proceedings of the American Society for Testing and
+  Materials 10, 625-630.
+- Beaver W. H. (1968), The information content of annual earnings announcements, Journal of Accounting Research 6,
+  67-92.
+- Bollerslev T. (1986), Generalized autoregressive conditional heteroskedasticity, Journal of Econometrics 31(3),
+  307-327.
+- Corsi F. (2009), A simple approximate long-memory model of realized volatility, Journal of Financial Econometrics
+  7(2), 174-196.
+- Corwin S. A., Schultz P. (2012), A simple way to estimate bid-ask spreads from daily high and low prices, Journal
+  of Finance 67(2), 719-760.
+- Garman M. B., Klass M. J. (1980), On the estimation of security price volatilities from historical data, Journal
+  of Business 53(1), 67-78.
+- Goldberg L. R., Mouti S. (2022), Sustainable investing and the cross-section of returns and maximum drawdown,
+  Journal of Finance and Data Science 8, 353-387.
+- Linnainmaa J. T., Zhang C. Y. (2018), The earnings announcement return cycle, working paper (AEA/ASSA 2019).
+- Magdon-Ismail M., Atiya A. F., Pratap A., Abu-Mostafa Y. S. (2004), On the maximum drawdown of a Brownian motion,
+  Journal of Applied Probability 41(1), 147-161.
+- Matsuishi M., Endo T. (1968), Fatigue of metals subjected to varying stress, Japan Society of Mechanical Engineers.
+- Miner M. A. (1945), Cumulative damage in fatigue, Journal of Applied Mechanics 12, A159-A164.
+- Parkinson M. (1980), The extreme value method for estimating the variance of the rate of return, Journal of
+  Business 53(1), 61-65.
+- Patton A. J., Verardo M. (2012), Does beta move with news? Firm-specific information flows and learning about
+  profitability, Review of Financial Studies 25(9), 2789-2839.
 
 ## Licence
 
