@@ -10,7 +10,9 @@ stocks for a one-off confirmation.
 was measured inside the episode; with σ measured before the episode the curve is *flatter* than for a diffusion
 (m̂ ≈ 1.5 against 2.0 for a GBM), exactly as in a block bootstrap of the stocks' own returns (`wohler-check`). The
 only forecasting gain comes from intraday-range (H/L) volatility, known since 1980; per-stock GARCH-t, idiosyncratic
-volatility and beta (the top drawdown predictors in the literature) and the parameter-free theory do not beat it.
+volatility and beta (the top drawdown predictors in the literature) and the parameter-free theory do not beat it,
+and neither do bridge-engineering tools: rainflow counting with the Eurocode damage-equivalent range, Miner damage
+since the last failure, and analogues of the beam deflection curve, cable tension, Euler buckling and natural frequency.
 The phase spread — also when rebuilt with a measured phase — does not beat HAR-RV with ranges. The only new effect
 confirmed on fresh stocks is a quarterly cycle in the intraday range: +0.15% log loss at 21 sessions, which does not
 replicate in 1990–2004.
@@ -84,6 +86,45 @@ registered Gaussian GARCH with one shared (α, β), but neither beats range vola
 beta add nothing once total volatility is in. The parameter-free theory ranks like σ (AUC 0.66–0.75), but its
 probabilities are too high on average (e.g. 37% predicted against 28.5% observed at H = 126 with GARCH-t) and too
 extreme, so the fitted logit beats it; fed with σ₆₀ it loses even more (−10% to −18%).
+
+### 2c. Bridge-engineering tools and formulas (`results_engineering/`)
+Tools of steel-bridge assessment carried over literally, all computed causally and fed to the same walk-forward:
+rainflow cycle counting (ASTM E1049, as a stream on log closes) with the damage-equivalent range of EN 1993-1-9,
+Δ_eq = (Σ nᵢ·Δᵢᵐ/N)^(1/m) over 252 sessions (m = 3 and m = 5, the two Eurocode slopes), and "rainflow filtering"
+(yearly count of cycles larger than 5σ₆₀); Palmgren–Miner damage *with repair* (Σr²/D² and the age since the stock
+last fell 20% from its peak — the direct test of whether the material remembers its load history); and four
+structural formulas read with market variables:
+
+- deflection curve of a beam, EI·w'' = −M → least-squares curvature of the log-price path over 126 sessions, in σ;
+- main-cable tension of a suspension bridge, H = qL²/(8f) → load q = σ₆₀², span L = sessions since the peak, sag
+  f = drawdown from it;
+- Euler's critical load, P_cr = π²EI/(KL)² → ratio P/P_cr with P = rise above the 252-session low in σ and L =
+  sessions since that low (a long, strong rise "buckles" first);
+- natural frequency, f = √(k/m)/2π → stiffness k = −ln φ of the AR(1) pull back to the 50-session mean, with
+  Rice's zero-crossing rate.
+
+Relative log-loss gain, holdout (development in brackets where it differs in kind), H = 21 / 63 / 126:
+
+| candidate, added to σ | against “logit σ” | against “best simple volatility” |
+|---|---|---|
+| rainflow Δ_eq, m = 3 | −0.35% / −0.64% / **−2.39%** | **−2.22%** / **−1.52%** / −2.73% |
+| rainflow filtering | −0.04% / −0.05% / −0.04% | **−1.90%** / −0.92% / −0.37% |
+| Miner with repair + age | **+0.25%** (+0.12%) / +0.10% / −0.18% | **−1.62%** / −0.78% / −0.51% |
+| beam curvature | −0.00% / −0.12% / −0.27% | **−1.87%** / −0.99% / −0.60% |
+| cable tension | −0.09% / −0.14% / −0.48% | **−1.96%** / **−1.01%** / −0.81% |
+| Euler load ratio | +0.06% / −0.10% / −0.39% | **−1.81%** / −0.98% / −0.73% |
+| natural frequency + zero crossings | +0.29% (+0.34%) / +0.18% / −0.15% | **−1.57%** / −0.69% / −0.48% |
+| all four formulas added to the best volatility | | +0.05% / −0.15% / **−1.19%** (**−2.06%**) |
+| Miner with repair added to the best volatility | | +0.05% / −0.06% / −0.29% |
+
+Bold: the 95% interval by day excludes zero with blocks of H and with ~1-year blocks. None of them helps. The
+damage-equivalent range adds noise to σ; the Miner sum since the last failure carries no information beyond current
+volatility, consistent with a price whose remaining life depends on the current drawdown and σ, not on accumulated
+damage; curvature, cable tension and the Euler ratio are functions of σ, the time since the peak or the low and the
+current drawdown, which add nothing once σ is in; the pull back to the mean gives at most +0.3% at 21 sessions and
+that disappears against range volatility. The remaining bridge rules map onto what is already here: the AASHTO
+infinite-life threshold and the Eurocode knee correspond to the drift knee σ* = √(2μD), and the log-normal
+reliability index is the censored AFT of section 1.
 
 ### 3. Economic significance (`results_economics/`)
 Registered rule: every 5 sessions an equal-weight portfolio excludes the stocks with the highest p̂ (cost 10 bp).
@@ -165,6 +206,7 @@ The data are not in the repository (Yahoo Finance licence). Each command writes 
 python -m market_fatigue wohler       --csv market_data/sp_large.csv
 python -m market_fatigue wohler-check --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
 python -m market_fatigue benchmarks   --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
+python -m market_fatigue engineering  --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
 python -m market_fatigue phase-spread --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
 python -m market_fatigue robustness   --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
 python -m market_fatigue economics    --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
@@ -204,6 +246,7 @@ python -m market_fatigue robustness --csv market_data/sp_large_pit.csv --holdout
 | `membership.py` | point-in-time index membership filter (outside the registered code, so the code sums still hold) |
 | `survival.py` | Wöhler check: ex-ante σ, censored AFT on quarter pieces, quarter-block bootstrap, test against the drift curve, null panels |
 | `benchmarks.py` | per-stock GARCH-t, idiosyncratic volatility and beta, parameter-free theory forecasts (registered modules only imported) |
+| `engineering.py` | bridge-engineering tools: streaming rainflow count (ASTM E1049), Eurocode damage-equivalent range, Miner damage with repair, beam curvature, cable tension, Euler load ratio, natural frequency |
 
 ## Tests
 

@@ -1,5 +1,5 @@
-"""Command-line interface: `wohler`, `wohler-check`, `phase-spread`, `robustness`, `benchmarks`, `economics`, `phase`,
-`phase-confirm`, `membership`.
+"""Command-line interface: `wohler`, `wohler-check`, `phase-spread`, `robustness`, `benchmarks`, `engineering`,
+`economics`, `phase`, `phase-confirm`, `membership`.
 
 Each subcommand loads the data, runs the corresponding module and writes a report to its own `results_*` folder.
 """
@@ -147,6 +147,27 @@ def run_benchmarks(args) -> int:
     return 0
 
 
+def run_engineering(args) -> int:
+    from . import engineering
+
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    sets = {}
+    for label, path, events in (("development", args.csv, None), ("holdout (new stocks)", args.holdout, {})):
+        p = data.load_csv(path)
+        seg = data.segment_panel(p, events)
+        f = forecast_features(p, seg)
+        print(f"▸ {label}: {p.shape[1]} stocks — rainflow and Miner features …", flush=True)
+        sets[label] = engineering.run(p, seg, f)
+    txt = engineering.format_report(sets)
+    print("\n" + txt)
+    (out / "report.txt").write_text(txt + "\n", encoding="utf-8")
+    engineering.to_frame(sets).to_csv(out / "table.csv", index=False)
+    print(f"\nDone in {time.time() - t0:.0f} s → {out.resolve()}")
+    return 0
+
+
 def run_economics(args) -> int:
     from . import economics, robustness, search
 
@@ -244,6 +265,12 @@ def main(argv: list[str] | None = None) -> int:
     bm.add_argument("--holdout", required=True)
     bm.add_argument("--out", default="results_benchmarks")
     bm.set_defaults(func=run_benchmarks, cmd="benchmarks")
+    en = sub.add_parser("engineering", help="bridge-engineering fatigue tools as predictors: rainflow damage-equivalent "
+                        "range, rainflow filtering, Miner damage with repair")
+    en.add_argument("--csv", required=True)
+    en.add_argument("--holdout", required=True)
+    en.add_argument("--out", default="results_engineering")
+    en.set_defaults(func=run_engineering, cmd="engineering")
     ec = sub.add_parser("economics", help="economic significance: a simple risk-reduction rule (registration in results_economics/)")
     ec.add_argument("--csv", required=True)
     ec.add_argument("--holdout", required=True)
