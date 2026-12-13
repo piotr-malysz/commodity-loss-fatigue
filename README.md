@@ -29,6 +29,10 @@ The bridge tools tested are rainflow counting with the Eurocode damage-equivalen
 failure, and analogues of beam deflection, cable tension, Euler buckling and natural frequency. Per-stock GARCH-t,
 idiosyncratic volatility and beta do not beat range volatility either.
 
+![Wöhler check with ex-ante volatility](results_wohler_check/fig_check_dev.png)
+
+*Left: episode life against the theory, with volatility measured before or inside the episode. Right: the Wöhler exponent by method, against a GBM and a block bootstrap (development set).*
+
 ## How it was done
 
 - **Forecasts:** walk-forward logits with features from the past only, refitted every 63 sessions; all models on the
@@ -43,16 +47,6 @@ idiosyncratic volatility and beta do not beat range volatility either.
 - [DETAILS.md](DETAILS.md): every result with its tables, rejected strands, method, limitations (survivorship bias
   included), all commands, the module map, tests and references
 - `results_*/`: one folder per analysis with its report
-
-## Quick start
-
-```bash
-pip install -e ".[test,data]"
-python download_data.py                                                       # 125 development stocks
-python download_data.py --set holdout --file market_data/sp_holdout.csv       # 190 new stocks
-python -m market_fatigue wohler-check --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
-pytest
-```
 
 ## Data and licence
 
