@@ -1,0 +1,22 @@
+market,name,sector,from,months,sessions,at_limit_pct,vol_pct
+CL,WTI crude oil,energy,2001-07-31,221,4401,0,36.6097
+HO,heating oil,energy,2001-07-31,221,4401,0,32.7435
+RB,gasoline,energy,2001-07-31,221,4404,0,37.1277
+NG,natural gas,energy,2001-07-31,221,4402,0,50.0079
+GC,gold,metals,2001-07-31,221,4507,0,17.7177
+SI,silver,metals,2001-07-31,221,4528,0,31.1566
+HG,copper,metals,2001-07-31,221,4401,0,27.5226
+PL,platinum,metals,2001-07-31,166,3864,0,21.2156
+PA,palladium,metals,2001-07-31,184,4103,0,33.218
+ZC,corn,grains,2001-07-31,221,4538,0.220361,27.5275
+ZW,Chicago wheat,grains,2001-07-31,221,4538,0.0220361,31.4692
+KE,Kansas wheat,grains,2001-07-31,221,4542,0.0220167,28.8982
+ZS,soybeans,grains,2001-07-31,221,4506,0,24.5433
+ZM,soybean meal,grains,2001-07-31,218,4448,0,27.2986
+ZL,soybean oil,grains,2001-07-31,221,4469,0,23.2842
+SB,sugar,softs,2001-07-31,221,4540,0,32.0941
+KC,coffee,softs,2001-07-31,221,4519,0,32.4519
+CT,cotton,softs,2001-07-31,221,4521,0.022119,28.4781
+LE,live cattle,livestock,2001-07-31,204,4500,0.622222,15.733
+GF,feeder cattle,livestock,2001-07-31,221,4455,0.224467,14.5639
+HE,lean hogs,livestock,2001-07-31,221,4481,0.178532,24.55
