@@ -1,0 +1,28 @@
+market,name,sector,from,months,sessions,at_limit_pct,vol_pct
+CL,WTI crude oil,energy,1990-12-31,127,2705,0,23.1525
+BZ,Brent crude oil,energy,1989-10-31,141,3025,0,31.5478
+HO,heating oil,energy,1980-04-30,255,5385,0.278552,27.9237
+RB,gasoline,energy,1985-03-29,196,4155,0.409146,28.3823
+GO,gasoil,energy,1986-08-29,179,3807,0,29.1649
+NG,natural gas,energy,1990-10-31,129,2761,0.181094,39.1922
+GC,gold,metals,1975-06-30,313,6619,0.181296,20.1693
+SI,silver,metals,1972-01-31,348,7406,1.5663,29.767
+HG,copper,metals,1995-11-30,68,1480,0,23.7071
+PL,platinum,metals,1972-01-31,351,7400,0.810811,28.0599
+PA,palladium,metals,1977-08-31,287,6056,0.0825627,31.1865
+ZC,corn,grains,1972-12-29,340,7253,1.33738,20.693
+ZW,Chicago wheat,grains,1974-02-28,329,6962,0.201092,20.7777
+KE,Kansas wheat,grains,1995-11-30,68,1484,0.606469,21.4243
+ZS,soybeans,grains,1985-11-29,188,4003,0.324756,19.0577
+ZM,soybean meal,grains,1972-01-31,350,7430,0.995962,28.166
+ZL,soybean oil,grains,1972-01-31,354,7425,0.861953,27.2741
+ZO,oats,grains,1972-01-31,352,7432,0.80732,28.4201
+ZR,rough rice,grains,1988-10-31,153,3278,0.305064,20.6791
+SB,sugar,softs,1972-01-31,354,7375,0,37.0621
+CC,cocoa,softs,1972-01-31,354,7384,0.419827,29.3899
+CT,cotton,softs,1972-01-31,354,7403,1.08064,20.9443
+OJ,orange juice,softs,1972-01-31,354,7390,0.649526,29.741
+LE,live cattle,livestock,1972-01-31,354,7441,1.80083,14.4799
+GF,feeder cattle,livestock,1977-04-29,289,6180,3.34951,14.608
+HE,lean hogs,livestock,1974-11-29,318,6821,3.18135,19.692
+DC,milk,livestock,1998-03-31,35,1308,0,19.3628

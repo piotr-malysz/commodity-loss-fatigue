@@ -1,0 +1,28 @@
+market,name,sector,from,months,sessions,at_limit_pct,vol_pct
+CL,WTI crude oil,energy,2019-12-31,51,1072,0,35.3757
+BZ,Brent crude oil,energy,2019-12-31,51,1096,0,45.588
+HO,heating oil,energy,2019-12-31,51,1078,0,38.6198
+RB,gasoline,energy,2019-12-31,51,1078,0,43.3569
+GO,gasoil,energy,2019-12-31,51,1096,0,40.7265
+NG,natural gas,energy,2019-12-31,51,1071,0,56.4929
+GC,gold,metals,2019-12-31,51,1070,0,15.9191
+SI,silver,metals,2019-12-31,51,1075,0,32.7864
+HG,copper,metals,2019-12-31,51,1073,0,23.5673
+PL,platinum,metals,2019-12-31,51,1072,0,32.629
+PA,palladium,metals,2019-12-31,51,1071,0,45.4966
+ZC,corn,grains,2020-01-31,50,1059,0,23.635
+ZW,Chicago wheat,grains,2019-12-31,51,1070,0,27.9522
+KE,Kansas wheat,grains,2019-12-31,51,1061,0,31.9486
+ZS,soybeans,grains,2019-12-31,51,1066,0,18.3215
+ZM,soybean meal,grains,2019-12-31,51,1058,0,23.3707
+ZL,soybean oil,grains,2019-12-31,51,1058,0,29.6525
+ZO,oats,grains,2019-12-31,51,1051,0,32.3908
+ZR,rough rice,grains,2019-12-31,51,1016,0,17.7586
+SB,sugar,softs,2019-12-31,51,1062,0,24.6288
+CC,cocoa,softs,2019-12-31,51,1066,0,25.0822
+CT,cotton,softs,2019-12-31,49,1048,0,27.875
+OJ,orange juice,softs,2019-12-31,51,1067,0.468604,32.9129
+LE,live cattle,livestock,2019-12-31,51,1067,0,16.4661
+GF,feeder cattle,livestock,2019-12-31,51,1057,0,17.5574
+HE,lean hogs,livestock,2019-12-31,51,1066,0.65666,30.4854
+DC,milk,livestock,2019-12-31,51,1068,0,25.6036
