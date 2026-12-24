@@ -1,0 +1,13 @@
+hypothesis,what,unit,research,holdout,t_of_the_change,both,t_of_both
+H2,Miner: positions break before the damage adds up,damage sum,0.953239,0.90066,-2.23845,0.920859,-6.92692
+H3,a position that has lost goes on losing,bp in 21 sessions,-28.5406,-54.0586,-1.46058,-41.6612,-4.77107
+H4,after a quick loss more than after a slow one,bp in 21 sessions,-39.1671,12.6879,1.7486,-11.2702,-0.762284
+H5a,closing it for a month pays after costs,bp in 21 sessions,21.6244,46.2117,1.40684,34.2227,3.91752
+H5b,the loss says more than the trend,bp in 21 sessions,-8.55616,-16.9759,-0.841777,-10.7521,-2.44822
+H6,"rainflow, Eurocode range says more than volatility",% of log loss,0.00319234,0.145158,1.6872,0.0905879,2.21317
+H6,"rainflow, big cycles says more than volatility",% of log loss,0.0062433,0.0466951,0.640068,0.0246461,0.783136
+H6,Miner's damage with repair says more than volatility,% of log loss,-0.0837067,0.0647576,3.15819,0.0346377,1.83226
+H6,beam curvature says more than volatility,% of log loss,-0.115342,-0.012925,2.04021,-0.0257265,-1.54965
+H6,cable tension says more than volatility,% of log loss,-0.0390187,0.00514768,2.19744,0.000142873,0.0224255
+H6,Euler load says more than volatility,% of log loss,0.13866,0.529145,1.46063,0.39534,3.11586
+H6,natural frequency says more than volatility,% of log loss,0.437278,0.811542,1.77383,0.651617,6.24302
