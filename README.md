@@ -1,55 +1,26 @@
-# market-fatigue
+# commodity-loss-fatigue
 
-Do ideas from material fatigue (a Wöhler curve for the time to a drawdown, Miner's rule, the tools of steel-bridge
-assessment) and a "phase spread" built from the Corwin-Schultz estimator tell anything about stock drawdowns that
-ordinary volatility measures do not?
+A bridge breaks under loads that it could carry once. Does a commodity position wear out the same way? Volatility is
+the stress, the loss limit is the strength, and the life of a position is the time until it has lost that much. The
+tools of the bridge engineer say how long it lasts, and whether its losses heal or feed on themselves.
 
-**Answer: no, most of the claims do not hold up.** The published Wöhler slope of about 2 is close to an identity;
-with volatility measured before the episode the curve is flatter than a diffusion's, and a block bootstrap of the
-stocks' own returns reproduces it. The only forecasting gain comes from intraday-range volatility, known since 1980.
-The one effect confirmed on fresh stocks, a quarterly cycle, is the earnings season.
+27 commodity futures. Research sample August 2001 to December 2019. The holdout is the thirty years before it, February
+1972 to July 2001; the years from 2020 are an extra check. Both are scored once, after this commit.
 
-## Key results
+| | Hypothesis | It holds if |
+|---|---|---|
+| H1 | Wöhler: one curve of stress against life, learned on the research sample, tells how many positions break within 21 and 63 sessions | the mean error over ten levels of stress is at most 3 points and smaller than that of a random walk |
+| H2 | Miner: positions break before the damage adds up, because losses feed on themselves (main test) | the damage sum at a limit of two monthly volatilities is below 1, one-sided test at 5% |
+| H3 | A position that has lost one monthly volatility goes on losing over the next 21 sessions | its return from the next close on is below zero, same test |
+| H4 | After a quick loss, made in at most 12 sessions, more than after a slow one | the difference is below zero, same test |
+| H5a | Closing such a position for a month pays after costs | the 90% interval of the gain is above zero |
+| H5b | The loss says more than the trends of 1, 3 and 12 months | its slope next to them is below zero, one-sided test at 5% |
+| H6 | Rainflow counting, damage with repair, beam, cable, column or spring say more about the next failure than volatility | the gain in log loss is above zero, one-sided test at 5% after Holm's correction for seven tools |
+| H7 | A book sized with a damage sum of 0.8 reaches a loss limit of 10% about as often as planned, in 5% of the years | in at most 8% of the years, and nearer to 5% than with the formula for a random walk |
+| H8 | The published gain of a 5% stop on commodity books is the price at which the exit is booked | at the next close three quarters of it are gone, and books drawn by lot gain as much, within 2 points a year |
 
-125 + 190 S&P 500 stocks (2005-2026) as development sets, 321 fresh S&P 500 and MidCap 400 stocks for a one-off
-confirmation; walk-forward logit forecasts of a drawdown within 21-126 sessions, gains in log loss.
-
-| Claim | Result |
-|---|---|
-| Wöhler slope, volatility measured inside the episode (published fit) | m̂ = 2.02, close to an identity |
-| Wöhler slope, volatility measured before: development / holdout | **1.54 / 1.46** |
-| The same procedure on a GBM / on a block bootstrap of own returns (development) | 2.01 / 1.53 |
-| Ductile-brittle transition (excess over GBM rising with the drawdown size) | not confirmed: +0.31 at 10 % falls to +0.15 at 30 % |
-| Phase spread "σ + EWMA(S_w)" against HAR-RV with range, 21 sessions | -0.78 % (worse) |
-| Bridge-engineering tools against the best simple volatility | none helps |
-| Net Sharpe of a risk filter, phase spread minus σ₆₀ | +0.003 [-0.022; +0.025], not significant |
-| Quarterly cycle in the intraday range, fresh stocks: 2005-2026 / 1990-2004 | **+0.15 %** [+0.06; +0.24] / no replication |
-
-The bridge tools tested are rainflow counting with the Eurocode damage-equivalent range, Miner damage since the last
-failure, and analogues of beam deflection, cable tension, Euler buckling and natural frequency. Per-stock GARCH-t,
-idiosyncratic volatility and beta do not beat range volatility either.
-
-![Wöhler check with ex-ante volatility](results_wohler_check/fig_check_dev.png)
-
-*Left: episode life against the theory, with volatility measured before or inside the episode. Right: the Wöhler exponent by method, against a GBM and a block bootstrap (development set).*
-
-## How it was done
-
-- **Forecasts:** walk-forward logits with features from the past only, refitted every 63 sessions; all models on the
-  same rows; a block bootstrap by date (about 940 effective days, not 175 thousand rows).
-- **Discipline:** registrations and protocols before evaluation, disjoint stock sets, a one-off confirmation on fresh
-  stocks with SHA-256 sums of the code written down before the prices were downloaded.
-- **Wöhler check:** volatility from the 250 sessions before each episode, a censored log-normal AFT, and the full
-  time-to-drawdown distribution with the Broadie-Glasserman-Kou correction for daily monitoring.
-
-## More
-
-- [DETAILS.md](DETAILS.md): every result with its tables, rejected strands, method, limitations (survivorship bias
-  included), all commands, the module map, tests and references
-- `results_*/`: one folder per analysis with its report
-
-## Data and licence
-
-Prices come from Yahoo Finance and are not in the repository (Yahoo Finance licence). All sets come from today's
-index compositions, so they carry survivorship bias; the `membership` command keeps each stock only while it was an
-index member. Code: MIT.
+```bash
+pip install -r requirements-lock.txt && pip install -e . --no-deps
+lossfatigue data
+lossfatigue run --sample research
+```
