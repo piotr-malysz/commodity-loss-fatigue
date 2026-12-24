@@ -1,4 +1,4 @@
-"""Command line: lossfatigue data | run --sample research|holdout|later|paper | figures | now."""
+"""Command line: lossfatigue data | run --sample research|holdout|later|paper | after | figures | now."""
 import argparse
 import logging
 import sys
@@ -30,6 +30,13 @@ def _run(args) -> None:
     print(f"\ntables: {folder}/")
 
 
+def _after(args) -> None:
+    from . import after
+    folder = after.run(args.data)
+    print(pd.read_csv(folder / "by_trend.csv").round(1).to_string(index=False))
+    print(f"\ntables: {folder}/")
+
+
 def _figures(args) -> None:
     from . import figures
     for path in figures.study_figures():
@@ -54,6 +61,8 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("--force", action="store_true", help="score a sample again; the rerun is recorded")
     r.add_argument("--reason", default="", help="note for the record of a rerun")
     r.set_defaults(func=_run)
+    sub.add_parser("after", parents=[shared], help="after the scoring: with or against the trend, decade by decade"
+                   ).set_defaults(func=_after)
     sub.add_parser("figures", parents=[shared], help="the figures, from the tables").set_defaults(func=_figures)
     n = sub.add_parser("now", parents=[shared], help="stress and expected life of positions in every market today")
     n.add_argument("--limit", type=float, default=0.10, help="loss from the best value at which a position is closed")
