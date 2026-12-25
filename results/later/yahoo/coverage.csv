@@ -1,0 +1,22 @@
+market,name,sector,from,months,sessions,at_limit_pct,vol_pct
+CL,WTI crude oil,energy,2019-12-31,84,1671,0,53.2054
+HO,heating oil,energy,2019-12-31,84,1673,0,43.9002
+RB,gasoline,energy,2019-12-31,84,1673,0,45.6765
+NG,natural gas,energy,2019-12-31,84,1674,0,69.965
+GC,gold,metals,2019-12-31,84,1716,0,19.5008
+SI,silver,metals,2019-12-31,84,1722,0,39.9806
+HG,copper,metals,2019-12-31,84,1674,0,27.1032
+PL,platinum,metals,2019-12-31,84,1728,0,36.6919
+PA,palladium,metals,2019-12-31,84,1728,0,47.2433
+ZC,corn,grains,2019-12-31,84,1720,0,23.6747
+ZW,Chicago wheat,grains,2019-12-31,84,1720,0,32.3136
+KE,Kansas wheat,grains,2019-12-31,84,1720,0,30.4043
+ZS,soybeans,grains,2019-12-31,84,1706,0,19.6535
+ZM,soybean meal,grains,2019-12-31,84,1699,0,24.5503
+ZL,soybean oil,grains,2019-12-31,84,1699,0,29.6882
+SB,sugar,softs,2019-12-31,84,1729,0,26.8126
+KC,coffee,softs,2019-12-31,84,1722,0,36.7895
+CT,cotton,softs,2019-12-31,84,1722,0,28.0544
+LE,live cattle,livestock,2019-12-31,84,1713,0.700525,15.4027
+GF,feeder cattle,livestock,2019-12-31,84,1699,0.235433,16.1161
+HE,lean hogs,livestock,2019-12-31,84,1699,0,26.7754

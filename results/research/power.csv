@@ -1,0 +1,10 @@
+hypothesis,what,t_here,market_months,chance_holdout,chance_later
+H2,Miner: positions break before the damage adds up,-2.53677,5948,0.863308,0.335194
+H3,a position that has lost goes on losing,-2.2782,5948,0.792749,0.291197
+H4,after a quick loss more than after a slow one,-1.80069,5948,0.61799,0.217874
+H5a,closing it for a month pays after costs,1.72853,5948,0.587945,0.207801
+H5b,the loss says more than the trend,-1.67499,5948,0.565305,0.200508
+H6,"rainflow, Eurocode range says more than volatility",0.0483548,5948,0.0082477,0.00761723
+H6,"rainflow, big cycles says more than volatility",0.146464,5948,0.0109588,0.00866564
+H6,Euler load says more than volatility,0.639722,5948,0.03929,0.0160754
+H6,natural frequency says more than volatility,2.73861,5948,0.694337,0.12845

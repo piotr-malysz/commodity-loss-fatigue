@@ -1,302 +1,473 @@
-# market-fatigue: details
+# commodity-loss-fatigue: details
 
 The short version is in [README.md](README.md). This file holds the full write-up.
 
-Contents: [Results](#results) · [Method](#method) · [Limitations](#limitations) · [Running](#running) · [Structure](#structure) · [Tests](#tests) · [References](#references) · [Licence](#licence)
+Contents: [Data](#data) · [A position as a specimen](#a-position-as-a-specimen) · [Hypotheses](#hypotheses) · [Method](#method) · [Results](#results) · [After the scoring](#after-the-scoring) · [What this means for a portfolio manager](#what-this-means-for-a-portfolio-manager) · [Limitations](#limitations) · [Related literature](#related-literature) · [Files](#files) · [Usage](#usage) · [References](#references)
 
-A test of hypotheses that carry concepts from the strength of materials over to the stock market: a price drawdown
-is “failure”, volatility is the “stress amplitude”, and the time to a drawdown should follow a Wöhler (S–N) curve
-(Basquin's law, Miner's rule). On top of that comes a “phase spread” built from the Corwin–Schultz bid–ask spread
-estimator. Data: 125 + 190 S&P 500 stocks (2005–2026) as development sets and 321 fresh S&P 500 and MidCap 400
-stocks for a one-off confirmation.
+Engineers do not ask whether a bridge will break under the next lorry. They ask how many lorries it will carry, and they
+have had tools for that since the railways: a curve that turns stress into life (Wöhler), a rule that adds up damage
+(Miner), a way to count cycles in a messy history (rainflow). A portfolio manager with a loss limit asks the same: how
+long will this position last, does a loss heal or grow, and how much volatility may the book carry? This study puts the
+tools to work on commodity futures and checks them on thirty years that had not been looked at.
 
-**Result: most of the claims do not hold up.** The published Wöhler slope m̂ ≈ 2 is close to an identity, because σ
-was measured inside the episode; with σ measured before the episode the curve is *flatter* than for a diffusion
-(m̂ ≈ 1.5 against 2.0 for a GBM), exactly as in a block bootstrap of the stocks' own returns (`wohler-check`). The
-only forecasting gain comes from intraday-range (H/L) volatility, known since 1980; per-stock GARCH-t, idiosyncratic
-volatility and beta (the top drawdown predictors in the literature) and the parameter-free theory do not beat it,
-and neither do bridge-engineering tools: rainflow counting with the Eurocode damage-equivalent range, Miner damage
-since the last failure, and analogues of the beam deflection curve, cable tension, Euler buckling and natural frequency.
-The phase spread — also when rebuilt with a measured phase — does not beat HAR-RV with ranges. The only effect
-confirmed on fresh stocks is a quarterly cycle in the intraday range (+0.15% log loss at 21 sessions), which does
-not replicate in 1990–2004. It is not new: it is the earnings season. Stock volatility rises around quarterly
-earnings releases (Beaver 1968; Patton and Verardo 2012), and returns follow a cycle between consecutive releases
-(Linnainmaa and Zhang 2018). The test here confirms that a known calendar of firm news carries information about
-drawdown risk; it does not support the material-fatigue hypothesis.
+## Data
 
-![Market Wöhler curve: time to a drawdown ≥ 20% as a function of volatility, 2875 episodes](results_wohler/fig1_wohler.png)
+| Series | What it is | Source |
+|---|---|---|
+| Prices by contract | the held contract, the next one and the one that shows the carry, from 1970 to 28 March 2024 | [pysystemtrade](https://github.com/robcarver17/pysystemtrade/tree/bbf5cf823e16be1cca27493a94099eb8cf33f6e7/data/futures/multiple_prices_csv), commit bbf5cf8 |
+| Front contracts | daily closes, from June 2000 to 23 December 2026 | Yahoo Finance |
+
+- **Markets.** 27 by contract: WTI and Brent crude oil, heating oil, gasoline, gasoil, natural gas; gold, silver,
+  copper, platinum, palladium; corn, Chicago and Kansas wheat, soybeans, soybean meal and oil, oats, rice; sugar, cocoa,
+  cotton, orange juice; live cattle, feeder cattle, lean hogs, milk. Eleven of them have prices in 1972, 19 by 1985, 27
+  by 1998. Yahoo has 21: no Brent, gasoil, oats, rice, cocoa, orange juice and milk, but coffee.
+- **Rolls.** On the day of a roll the return is that of the new contract, from its own price the day before. In the
+  front contracts the first session of each new one is left out, because the series jumps there.
+- **One close a day.** Up to about 2009 the files hold one row a day, the settlement. Later they also hold hourly
+  prices, and the row that looks like the settlement can be that of the day before. A day with prices from 15:00 on is
+  therefore closed at the last of them. Checked against Yahoo in five periods from 2001 to 2019, no market is then out
+  of step. With the last row of each day instead, nine of 20 would run a day late. The median correlation of daily
+  returns is 0.92; it is lowest in lean hogs, 0.5 to 0.7, where the two sources hold different delivery months.
+- **Daily limits.** Exchanges stop trading once a price has moved by a set amount. Nobody can sell there, so a close
+  that is locked at the limit is skipped and its move is paid at the next free close. A limit is recognised as the
+  largest move of the half years around it that comes back to the tick at least four times. That is 0.9% of the closes
+  in the holdout, almost half of them in cattle and hogs, and less than 0.1% later.
+- **A market takes part** if it had prices on 45 of the last 61 sessions and at most a fifth of them unchanged.
+- **Snapshots.** Every file is stored on the first download and its SHA-256 is in [results/data.csv](results/data.csv).
+  Nothing is redistributed.
+
+## A position as a specimen
+
+| On the bridge | In the book | How it is measured |
+|---|---|---|
+| Stress | volatility of the market | a session, equal parts of the past year and of an average with a half-life of 60 sessions |
+| Strength | loss limit | L from the best price, a depth of D = -ln(1 - L) in log price |
+| Life | sessions until the limit is reached | looked at once a day; after 252 sessions the test ends (run-out) |
+| Wöhler's curve | how long positions last | the power law of Basquin (1910): ln N = a - m ln(volatility / D) + scatter |
+| Miner's damage sum | memory of losses | Miner (1945)\*, see below |
+| Rainflow cycles | swings of the past year | ASTM E1049, with the damage-equivalent range of EN 1993-1-9 for the slopes 3 and 5 |
+| Inspection and repair | stop loss | the position is closed at the next close after the loss is seen |
+| Allowed damage sum | safety margin of a book | the variance in the formula is divided by it |
+| Endurance limit | volatility below which the drift heals faster than volatility damages | 2 D S / (1 + D) for a Sharpe ratio S |
+| Safe life, damage tolerance | constant volatility, or volatility that is cut after a loss | see [books](#books-under-a-loss-limit) |
+
+**Miner's rule, made exact.** In steel the rule is an approximation. For a position it can be written as an identity.
+Let x be the gain of a day and Y the loss from the best value, both in units of the volatility before the position was
+opened. The damage of a day is
+
+    d = x^2 - max(x - Y, 0)^2
+
+so every move counts, down or back up, except what goes beyond the old best. The next loss is Y' = max(Y - x, 0), and in
+every case
+
+    Y'^2 - Y^2 = d - 2 Y x
+
+Without memory the expected gain x is zero whatever Y is. The last term then vanishes on average, and the damage that a
+position takes until it breaks equals its squared loss, however wildly volatility moves on the way. Their ratio is the
+damage sum at failure, and it is 1. This is Miner's rule: only the sum counts, not the order.
+
+If the sum is below 1, Y x is negative on average: a position that is down goes on falling. The same term is the result
+of a holder who adds to a position in proportion to its loss. So a sum below 1 and a loss from averaging down are one
+and the same fact.
+
+Engineers know sums below 1 as well. For welded joints under loads that change in size, design codes advise a limit of
+0.5 (Liu et al. 2022)\*.
+
+**The curve of a random walk.** Taylor (1975) gives the mean life of a random walk without drift as (D / volatility)^2,
+a Wöhler curve with a slope of 2; the whole distribution follows from Lehoczky (1977), inverted by the method of Abate
+and Valkó (2004), with the correction of Broadie, Glasserman and Kou (1997) for a loss that is looked at once a day. It
+is the yardstick for the curve and for the books.
+
+**Four formulas from the design of bridges** describe the past year of a position:
+
+- beam: E I w'' = -M, the curvature of the price path over 126 sessions,
+- cable: H = q L^2 / (8 f), with the variance as load, the sessions since the high as span and the fall as sag,
+- column: Euler's load, pi^2 E I / L^2, against the rise from the low and the sessions it took,
+- spring: f = sqrt(k / m) / (2 pi), with k as the speed at which the price returns to its mean of 50 sessions, and the
+  number of times it crosses that mean (Rice 1944).
+
+## Hypotheses
+
+The research sample runs from August 2001 to December 2019. The holdout is what lies before it, February 1972 to July
+2001, and the years from 2020 are an extra check. The tests, their settings and the results of the research sample were
+committed and pushed first ([2bce3ef](../../commit/2bce3efdcebdbb343cf346d0c0a3354a4cf4c2a4)). Until then the other
+years had only been checked for the quality of their prices: days, rolls, gaps, the largest moves, daily limits. Each
+sample was scored once: the code refuses a second run, and [.scored_holdout](results/.scored_holdout) and
+[.scored_later](results/.scored_later) record commit and time.
+
+| | Hypothesis | It holds if |
+|---|---|---|
+| H1 | Wöhler: the curve learned on the research sample tells how many positions break within 21 and 63 sessions | the mean error over ten levels of stress is at most 3 points and smaller than that of a random walk |
+| H2 | Miner: positions break before the damage adds up (main test) | the damage sum at a limit of two monthly volatilities, with the drift of each market taken out, is below 1, one-sided test at 5% |
+| H3 | A position that has lost one monthly volatility goes on losing over the next 21 sessions | its return from the next close on is below zero, same test |
+| H4 | After a quick loss, made in at most 12 sessions, more than after a slow one | the difference is below zero, same test |
+| H5a | Closing such a position for 21 sessions pays after costs | the 90% interval of the gain is above zero |
+| H5b | The loss says more than the trends of 1, 3 and 12 months | its slope next to them is below zero, one-sided test at 5% |
+| H6 | Each of seven tools says more about the next failure than volatility | the gain in log loss is above zero, one-sided test at 5% after Holm's correction |
+| H7 | A book sized with a damage sum of 0.8 falls by 10% about as often as planned, in 5% of the years | in at most 8% of the years, and nearer to 5% than with the formula for a random walk |
+| H8 | The published gain of a 5% stop on momentum and carry is the price at which the exit is booked | at the next close three quarters of it are gone, and books drawn by lot gain as much, within 2 points a year |
+
+## Method
+
+**Wöhler (H1).** At every month end each market is bought and sold short, with loss limits of 5, 10 and 20% from the
+best price. A censored log-normal curve is fitted by maximum likelihood, so that run-outs count as lives longer than 252
+sessions. In the research sample each sector is judged by the curve of the four others, in the holdout by the curve of
+the research sample.
+
+**Miner (H2).** Every market is held long and short, one position after another: each is opened at the close at which
+the one before broke, and it breaks once it has lost two monthly volatilities from its best value. The sum is that of
+all damage over that of all squared losses. Limits of 1, 1.5 and 3 monthly volatilities are reported next to it.
+
+**After a loss (H3 to H5).** Positions opened at a month end that lose one monthly volatility from their opening price
+before the next month end. They are sold at the next free close and bought back 21 sessions later. Results are in basis
+points of a position held at 10% volatility a year. Costs per trade are 6 basis points of the value in energy and
+metals, 8 in grains and livestock and 10 in softs, as in
+[commodity-sleeve-pl](https://github.com/piotr-malysz/commodity-sleeve-pl). For H5b the next 21 sessions of every
+market, on every day of the sample, are regressed on the three trends and on the loss.
+
+**The other tools (H6).** A logistic regression gives the chance that a position loses 5% within 21 sessions or 10%
+within 63, from volatilities with half-lives of 10 and 60 sessions and of the past year. Each tool is added alone. The
+gain is the average over both tasks. In the research sample every fifth of the years is judged by models of the others,
+with a year left out around it; the holdout is judged by the models of the research sample.
+
+**Books (H7).** Four books, renewed at month ends with positions in proportion to 1 / volatility: trend (the sign of the
+past year), momentum and carry (upper half long, lower half short), and long only. Each is scaled to 10% volatility by
+its own past. Years are put together from stretches of 63 sessions of a book's own history, 20,000 of them, and set to a
+Sharpe ratio of 0.5. The share of years with a fall of 10% from the top is compared with the plan. The allowed damage
+sum was calibrated the way a design code sets its margins: of 1, 0.95, 0.9 and so on, 0.8 brought the four books of the
+research sample nearest to 5% on average.
+
+**The price of the exit (H8).** The setting of Fan and Zhang (2024): upper half long, lower half short by the past year
+or by carry, equal weights, renewed every month, a stop on every position that is checked at the close, cash until the
+end of the month. The exit is booked at the stop, at the close at which the stop was hit, or at the next one. The same
+is done for 200 books whose positions are drawn by lot. Because these years contain the holdout, they were run after it.
+
+**Chance.** Intervals and p-values come from a bootstrap of 5,000 draws in blocks of 12 months, all markets together. As
+a placebo H2, H3 and H4 are repeated on 200 histories in which every day gets a random sign, the same for all markets:
+volatility and common moves stay, memory goes.
 
 ## Results
 
-### 1. Wöhler curve (`results_wohler/`, corrected in `results_wohler_check/`)
-- **Published fit:** m̂ = 2.02 [1.95; 2.11] versus 1.85 ± 0.05 for a GBM with the same volatilities, with σ measured
-  *inside* the episode and only completed episodes with N ≥ 10. That m̂ ≈ 2 is close to an identity: N·σ̂² ≈ Σr² is
-  algebra and Σr²/D² ≈ 1 holds on average for any martingale (Miner's sum), so m̂ ≈ 2 − slope(ln Σr²/D² on ln σ)
-  = 2.06 (development) and 1.94 (holdout). Binning by in-episode σ also selects on the outcome: the pattern "calm
-  episodes live ~1.8× longer than a diffusion, turbulent ones ~0.8×" disappears when σ is measured beforehand.
-- **Check with σ measured before the episode** (250 sessions, censored log-normal AFT; AIC prefers it to Weibull by
-  156 and 368):
+| | Test | Research sample | Holdout | From 2020 | Holds? |
+|---|---|---|---|---|---|
+| H1 | mean error within 21 sessions, points | 0.7, random walk 2.9 | 1.6, random walk 3.4 | 1.6, random walk 2.7 | **yes** |
+| | within 63 sessions | 1.0, random walk 3.3 | 1.0, random walk 4.7 | 2.0, random walk 4.8 | **yes** |
+| H2 | damage sum | 0.95 (0.92 to 0.98), placebo p = 0.010 | 0.90 (0.88 to 0.93), placebo p < 0.005 | 0.90 (0.83 to 0.98), placebo p = 0.005 | **yes** |
+| H3 | the next 21 sessions, bp | -29 (-49 to -8), placebo p = 0.010 | -54 (-75 to -35), placebo p < 0.005 | -19 (-53 to 16), placebo p = 0.135 | **yes**, not proven from 2020 |
+| H4 | quick minus slow, bp | -39 (-74 to -3), placebo p = 0.010 | +13 (-20 to 46), placebo p = 0.820 | +75 (15 to 133), placebo p = 0.970 | no |
+| H5a | gain of closing after costs, bp | +22 (1 to 42) | +46 (27 to 67) | +12 (-22 to 46) | **yes**, not proven from 2020 |
+| H5b | the loss next to the trends, bp | -9 (-17 to 0) | -17 (-32 to -4) | +29 (12 to 46) | yes, but reversed from 2020 |
+| H6 | natural frequency, gain in log loss | +0.44% (0.17 to 0.70) | +0.81% (0.59 to 1.04) | +0.18% (-0.42 to 0.82) | **yes**, not proven from 2020 |
+| | Euler's load | +0.14% (-0.22 to 0.49) | +0.53% (0.27 to 0.79) | +0.54% (0.07 to 1.05) | only in the holdout |
+| | rainflow, range of Eurocode 3 | 0.00% (-0.11 to 0.11) | +0.15% (0.06 to 0.23) | +0.20% (0.02 to 0.37) | only in the holdout |
+| | Miner's damage with repair | -0.08% (-0.15 to -0.01) | +0.06% (0.03 to 0.10) | +0.06% (0.02 to 0.12) | only in the holdout |
+| | rainflow, big cycles | +0.01% (-0.07 to 0.07) | +0.05% (-0.03 to 0.12) | -0.08% (-0.21 to 0.08) | no |
+| | cable tension | -0.04% (-0.07 to -0.01) | +0.01% (-0.01 to 0.02) | +0.02% (-0.02 to 0.06) | no |
+| | beam curvature | -0.12% (-0.20 to -0.04) | -0.01% (-0.04 to 0.02) | 0.00% (-0.09 to 0.09) | no |
+| H7 | years with a fall of 10%, plan 5% | 4.7%, plain formula 8.6% | 5.9%, plain formula 10.4% | 6.0%, plain formula 8.5% | **yes** |
 
-  | L = 20% | development (125) | holdout (188) |
-  |---|---|---|
-  | m̂, ex-ante σ | **1.54** | **1.46** |
-  | 95% CI by stocks | [1.44; 1.64] | [1.40; 1.52] |
-  | 95% CI by stocks × 2-quarter blocks | [0.80; 2.03] | [0.73; 2.02] |
-  | same procedure, GBM | 2.01 ± 0.04 | 1.95 ± 0.04 |
-  | same procedure, block bootstrap of own returns | 1.53 ± 0.06 | 1.42 ± 0.05 |
-  | KM median / theoretical median, σ deciles | 0.72–0.99 | 0.72–1.05 |
-
-  The curve is flatter than for a diffusion, and a stationary block bootstrap of each stock's own returns (fat
-  tails, short-range volatility clustering, no fatigue) reproduces it. Episodes live up to ~30% shorter than the
-  theory with drift and daily monitoring, most at low σ. Against the theory itself (ln N = ln median_theory + a + b·ln σ/σ*):
-  a = −0.47 [−0.98; 0.03], b = +0.50 [0.01; 1.26] (development, stocks × quarters); the same procedure gives
-  b = +0.10 on a GBM and +0.53 on the block bootstrap, so the shape is what noisy ex-ante σ does, not the material.
-  Intervals that resample calendar quarters jointly for all stocks are ~5× wider than the stock bootstrap.
-
-  ![Wöhler check: life relative to the theory by ex-ante vs in-episode σ, and the exponent by method](results_wohler_check/fig_check_dev.png)
-- **The ductile–brittle transition is not confirmed:** the excess over GBM *decreases* with the threshold L
-  (+0.31 at 10% → +0.15 at 30%, published fit), whereas the hypothesis was that it increases.
-
-### 2. Drawdown forecasting (`results_search/`, `results_robustness/`)
-Task: the probability of a drawdown of L within H sessions, walk-forward logit. Out of 15 variants of the phase
-spread, a rule fixed in advance chose “σ + EWMA(S_w)”. Relative log-loss gain on 190 new stocks (bold: the 95%
-interval by date excludes zero):
-
-| “σ + EWMA(S_w)” against | 21 sessions | 63 sessions | 126 sessions |
-|---|---|---|---|
-| σ₆₀ from closes | **+1.48%** | **+0.96%** | +0.70% |
-| GARCH(1,1) | **+1.28%** | **+1.05%** | **+1.44%** |
-| HAR-RV with range | **−0.78%** | −0.22% | −0.53% |
-| best simple volatility | −0.36% | +0.08% | +0.35% |
-
-S_w added to the best simple volatility gives ≈ 0 (+0.10% / +0.06% / −0.06%). **The whole content of the result is
-intraday-range volatility** (Parkinson 1980; Garman, Klass 1980; Alizadeh, Brandt, Diebold 2002): |α| has a median of
-0.008, so tanh is linear and the e^{iπ/4} rotation is informationally neutral.
-
-The result is robust: it holds with bootstrap blocks up to a year (21 and 63 sessions), in 16 of 19 years
-(p = 0.002) and after excluding 2008–2009 and 2020 (+1.24%, significant). A naive row bootstrap would give intervals
-5–9× narrower.
-
-### 2b. Extra benchmarks from the literature (`results_benchmarks/`)
-Same walk-forward rows and bootstrap over days. Relative log-loss gain against “best simple volatility”
-(holdout; development in brackets), at H = 21 / 63 / 126 sessions:
-
-| candidate | 21 | 63 | 126 |
-|---|---|---|---|
-| GARCH(1,1)-t, per-stock parameters, α + β from 0.3 | **−1.26%** (**−1.52%**) | −0.54% (−0.65%) | −0.89% (−0.65%) |
-| best + GARCH-t | −0.01% (−0.17%) | +0.07% (−0.14%) | −0.00% (−0.37%) |
-| best + idiosyncratic vol + β (Goldberg & Mouti 2022) | −0.15% (−0.14%) | −0.39% (−0.40%) | −1.45% (−2.39%) |
-| theory P(τ ≤ H), GARCH-t σ̄, drift, BGK — no fitted coefficients | **−5.6%** (−5.4%) | **−11.6%** (−9.1%) | **−12.0%** (−7.9%) |
-
-Bold: the 95% interval excludes zero (also with ~1-year blocks); the rest are ties. GARCH-t is better than the
-registered Gaussian GARCH with one shared (α, β), but neither beats range volatility. Idiosyncratic volatility and
-beta add nothing once total volatility is in. The parameter-free theory ranks like σ (AUC 0.66–0.75), but its
-probabilities are too high on average (e.g. 37% predicted against 28.5% observed at H = 126 with GARCH-t) and too
-extreme, so the fitted logit beats it; fed with σ₆₀ it loses even more (−10% to −18%).
-
-### 2c. Bridge-engineering tools and formulas (`results_engineering/`)
-Tools of steel-bridge assessment carried over literally, all computed causally and fed to the same walk-forward:
-rainflow cycle counting (ASTM E1049, as a stream on log closes) with the damage-equivalent range of EN 1993-1-9,
-Δ_eq = (Σ nᵢ·Δᵢᵐ/N)^(1/m) over 252 sessions (m = 3 and m = 5, the two Eurocode slopes), and "rainflow filtering"
-(yearly count of cycles larger than 5σ₆₀); Palmgren–Miner damage *with repair* (Σr²/D² and the age since the stock
-last fell 20% from its peak — the direct test of whether the material remembers its load history); and four
-structural formulas read with market variables:
-
-- deflection curve of a beam, EI·w'' = −M → least-squares curvature of the log-price path over 126 sessions, in σ;
-- main-cable tension of a suspension bridge, H = qL²/(8f) → load q = σ₆₀², span L = sessions since the peak, sag
-  f = drawdown from it;
-- Euler's critical load, P_cr = π²EI/(KL)² → ratio P/P_cr with P = rise above the 252-session low in σ and L =
-  sessions since that low (a long, strong rise "buckles" first);
-- natural frequency, f = √(k/m)/2π → stiffness k = −ln φ of the AR(1) pull back to the 50-session mean, with
-  Rice's zero-crossing rate.
-
-Relative log-loss gain, holdout (development in brackets where it differs in kind), H = 21 / 63 / 126:
-
-| candidate, added to σ | against “logit σ” | against “best simple volatility” |
-|---|---|---|
-| rainflow Δ_eq, m = 3 | −0.35% / −0.64% / **−2.39%** | **−2.22%** / **−1.52%** / −2.73% |
-| rainflow filtering | −0.04% / −0.05% / −0.04% | **−1.90%** / −0.92% / −0.37% |
-| Miner with repair + age | **+0.25%** (+0.12%) / +0.10% / −0.18% | **−1.62%** / −0.78% / −0.51% |
-| beam curvature | −0.00% / −0.12% / −0.27% | **−1.87%** / −0.99% / −0.60% |
-| cable tension | −0.09% / −0.14% / −0.48% | **−1.96%** / **−1.01%** / −0.81% |
-| Euler load ratio | +0.06% / −0.10% / −0.39% | **−1.81%** / −0.98% / −0.73% |
-| natural frequency + zero crossings | +0.29% (+0.34%) / +0.18% / −0.15% | **−1.57%** / −0.69% / −0.48% |
-| all four formulas added to the best volatility | | +0.05% / −0.15% / **−1.19%** (**−2.06%**) |
-| Miner with repair added to the best volatility | | +0.05% / −0.06% / −0.29% |
-
-Bold: the 95% interval by day excludes zero with blocks of H and with ~1-year blocks. None of them helps. The
-damage-equivalent range adds noise to σ; the Miner sum since the last failure carries no information beyond current
-volatility, consistent with a price whose remaining life depends on the current drawdown and σ, not on accumulated
-damage; curvature, cable tension and the Euler ratio are functions of σ, the time since the peak or the low and the
-current drawdown, which add nothing once σ is in; the pull back to the mean gives at most +0.3% at 21 sessions and
-that disappears against range volatility. The remaining bridge rules map onto what is already here: the AASHTO
-infinite-life threshold and the Eurocode knee correspond to the drift knee σ* = √(2μD), and the log-normal
-reliability index is the censored AFT of section 1.
-
-### 3. Economic significance (`results_economics/`)
-Registered rule: every 5 sessions an equal-weight portfolio excludes the stocks with the highest p̂ (cost 10 bp).
-Result: **no significant difference** — Δ net Sharpe “σ + EWMA(S_w)” − σ₆₀ = +0.003 [−0.022; +0.025] (20% cutoff)
-and +0.031 [−0.033; +0.131] (time threshold). The forecasts work as a risk filter (excluding 20% of stocks removes
-36–38% of drawdowns), but all of them almost equally; the gross advantage disappears at a cost of 1.8 bp.
-
-### 4. Phase spread with a measured phase (`results_phase/`, `results_phase_confirmation/`)
-S_w = 2·tanh(α·e^{iπ/4}/2) is an invertible function of the single series α, so it cannot carry more information
-than α. The rebuild gives the phase its own data: the Corwin–Schultz moments β and γ form the vector
-
-    Z = e^{−iπ/4}·(√β + i√γ) = A·e^{iφ},        α = −(2 + √2)·A·sin φ
-
-For a diffusion E β = E γ, so π/4 is the diffusion direction and the phase φ measures the departure from it; the
-modulus A is the range energy. 24 variants (angle φ, quarterly-cycle phase, directional phase) on two disjoint sets,
-with a rule written down before evaluation (`results_phase/protocol.txt`): significantly better than HAR-RV with
-range in both sets in ≥ 2 of 3 tasks and nowhere worse. **No variant meets it.** The angle φ hurts, the directional
-phase adds nothing.
-
-The only repeatable effect is the quarterly cycle (earnings releases, a known source of volatility; see the
-references) at 21 sessions: +0.12% and +0.19%. Although
-it did not meet the rule, I tested it once, with a registration and SHA-256 sums of the code written down before
-the prices were downloaded — a deviation from the protocol, recorded in `protocol.txt`:
-
-| Set C (fresh stocks) | stocks | log-loss gain | 95% interval | result |
+| H8, 1983 to 2022 | Exit at the stop | Exit at the next close | Published | Holds? |
 |---|---|---|---|---|
-| 2005–2026 | 321 | **+0.15%** | [+0.06%; +0.24%] | confirmed |
-| 1990–2004 | 105 | −0.02% | [−0.05%; +0.02%] | no replication |
+| Momentum, gain of a 5% stop, points a year | +8.2 | 0.0 | +8.7 | **yes** |
+| Carry | +8.1 | +0.1 | +8.5 | **yes** |
+| Books drawn by lot | +8.8 | +0.9 | | |
 
-An observation outside the registration, for a separate test: in 1990–2004 the angle φ gives +0.5–1.1% over the
-best simple volatility in 3 of 3 tasks.
+In brackets 90% intervals. A second program, written separately from the raw files on, gives the same H2 to H5a in the
+holdout, and in the other samples sums within 0.004 and returns within 2 basis points.
 
-### Rejected strands
-The following ideas were tested and rejected; their code and results were removed from the current version of the repository.
-- **A liquidity field ψ = m·e^{iφ}** does not improve the forecasts, and a ~110-session cycle is significant at 2 of
-  30 scales (chance level).
-- **A Morlet integral** “beats” the benchmark (+4.9%) only through leakage: half of the window weight lies after the
-  forecast day. Causal versions (Morlet, Paul, DOG, Haar, Laplace) give nothing.
-- **All modules together** (first-passage theory, market mode, drawdowns) and **VIX** add nothing over σ₆₀.
-- **The identity** N·σ_p² = 1 + (N − 1)ρ̄ is exact, but textbook material (Elton–Gruber).
+**Both samples together**, weighted by precision, put the damage sum at 0.92 (t = -6.9), the month after a loss at -42
+bp (t = -4.8) and the gain of closing at +34 bp (t = 3.9). These averages flatter: the research sample shaped the tests.
+All three effects were larger in the holdout, but only the damage sum changed by more than chance allows, by 2.2
+standard errors.
 
-## Method
-- Walk-forward: features from the past only, refitting every 63 sessions exclusively on labels known before the
-  refit day; all models on the same rows.
-- Block bootstrap by date: the loss difference is first averaged over the stocks of each day (~940 effective days,
-  not 175 thousand rows).
-- Registrations and protocols before evaluation, disjoint sets A / B / C, one-off confirmations, Bonferroni.
-- Wöhler check: σ from 250 sessions before each episode, censored log-normal AFT fitted on calendar-quarter pieces
-  of the episodes (counting-process form, so the likelihood equals the whole-episode one), bootstrap of moving
-  2-quarter blocks shared by all stocks, crossed with stocks; the theory median enters as an offset.
-- Theory: the full distribution of the time to drawdown (Laplace-transform inversion with Talbot's method), the
-  Broadie–Glasserman–Kou correction for daily monitoring, Kaplan–Meier medians compared with the theoretical median.
+### Wöhler's curve
+
+![Wöhler curve of commodity positions](figures/woehler.png)
+
+The curve of the research sample is ln N = 0.98 - 1.56 ln(stress), with a scatter of 0.90. Fitted on the holdout alone
+it would be 1.12, 1.50 and 0.94. With it a limit turns into time: in a market with a volatility of 30% a year a position
+with a limit of 10% has a stress of 0.18, and half of such positions are broken after 39 sessions.
+
+Across markets the median lives lie on the line of the random walk. What the random walk misses is that stress does not
+stay: calm markets wake up and wild ones calm down, so that fewer positions break at high stress and more at low stress
+than a constant volatility would have it. That is why the curve is flatter than 2, and why it is the better guide for a
+single position. At the highest stress of the holdout the random walk is 10 points too high.
+
+### Miner's rule
+
+![Miner's sum](figures/miner.png)
+
+| Limit, monthly volatilities | Research sample | Holdout | From 2020 | Median life in the holdout |
+|---|---|---|---|---|
+| 1 | 0.98 (0.96 to 1.00) | 0.94 (0.93 to 0.96) | 0.94 (0.90 to 0.98) | 24 sessions |
+| 1.5 | 0.97 (0.95 to 1.00) | 0.91 (0.89 to 0.93) | 0.91 (0.87 to 0.97) | 44 |
+| **2, the main test** | 0.95 (0.92 to 0.98) | 0.90 (0.88 to 0.93) | 0.90 (0.83 to 0.98) | 68 |
+| 3 | 0.92 (0.87 to 0.97) | 0.86 (0.83 to 0.89) | 0.88 (0.79 to 1.01) | 130 |
+
+- **The deeper the loss, the further from 1.** Small losses hardly remember, large ones do.
+- **It is no matter of side.** Longs and shorts have the same sum in the research sample (0.95 and 0.95) and nearly the
+  same in the holdout (0.88 and 0.93). With the drift of the markets left in, shorts look worse than longs, because
+  prices rose.
+- **It is broad.** In the holdout the sum is 0.87 in energy and metals, 0.88 in grains, 0.94 in softs and 0.95 in
+  livestock, and it stays between 0.89 and 0.91 without any one sector. If closes at the daily limit are counted as
+  prices, it is 0.89.
+- **What averaging down costs.** A holder who buys more as a position loses, up to double its size where it breaks, and
+  always at the next close, loses another 18 bp (9 to 27) for every position that breaks in the research sample and 21
+  bp (13 to 29) in the holdout. From 2020 it is 3 bp (-22 to 25) in the main source and 26 bp (11 to 41) in Yahoo's.
+- **Pace says nothing.** Miner's rule claims that the order of the loads does not matter. For the memory of losses that
+  is wrong, for their pace it is right: quick losses were worse in the research sample, slow ones in the holdout and
+  from 2020 (H4).
+
+### After a loss
+
+| The next sessions, bp | Research sample | Holdout | From 2020 |
+|---|---|---|---|
+| 5 | -9 (-17 to -2) | -11 (-19 to -4) | -5 (-24 to 13) |
+| 10 | -18 (-31 to -4) | -32 (-45 to -21) | -7 (-52 to 33) |
+| **21** | -29 (-49 to -8) | -54 (-75 to -35) | -19 (-53 to 16) |
+| 42 | -61 (-102 to -22) | -75 (-104 to -49) | -63 (-136 to 8) |
+| 63 | -60 (-111 to -9) | -95 (-130 to -63) | -74 (-156 to 16) |
+
+- **How often.** A quarter of the positions lose a month's volatility within their month: 3,297 in the holdout, 2,941 in
+  the research sample, 666 from 2020.
+- **Costs** take 6 to 8 of these basis points.
+- **Most of it is trend.** Next to the trends of 1, 3 and 12 months the loss itself keeps 9 of 29 basis points in the
+  research sample and 17 of 54 in the holdout. From 2020 its slope turned: at a given trend, a position that had just
+  lost recovered.
+
+### The price of the exit
+
+![What a stop adds, by the price of the exit](figures/exits.png)
+
+| 1983 to 2022, points a year | Exit at the stop | At the same close | At the next close | Next close, after costs | Published |
+|---|---|---|---|---|---|
+| Momentum, stop of 5% | +8.2 | +0.7 | 0.0 | -0.9 (-2.0 to 0.2) | +8.7 |
+| Momentum, 10% | +3.3 | +0.1 | +0.1 | -0.2 (-0.8 to 0.4) | +3.4 |
+| Momentum, 20% | +0.5 | -0.1 | 0.0 | -0.1 (-0.4 to 0.2) | +0.4 |
+| Carry, 5% | +8.1 | +0.7 | +0.1 | -0.8 (-1.9 to 0.3) | +8.5 |
+| Carry, 10% | +3.1 | +0.1 | +0.1 | -0.2 (-0.9 to 0.5) | +2.9 |
+| Carry, 20% | +0.7 | +0.1 | +0.1 | 0.0 (-0.3 to 0.3) | +0.5 |
+
+Without a stop momentum earned 3.3% a year and carry 3.8%, against 3.1% and 3.2% in the paper. With an exit at the stop
+the Sharpe ratio of momentum goes from 0.44 to 2.06 and that of carry from 0.65 to 2.54; the paper has 0.52 to 2.54 and
+0.61 to 2.69.
+
+Why a stop price flatters: the stop is checked at the close, and by then the price is already beyond it, by 0.7 of a
+day's volatility on average. An exit booked at the stop hands that back, every month and for half of the positions. No
+skill is involved, which is why books drawn by lot gain as much. The paper does not say at which price it books the
+exit, and its code was not available, so this is the likely reading, not a proven one.
+
+### The other tools
+
+![What each tool adds to volatility](figures/tools.png)
+
+| 10% within 63 sessions | Research sample | Holdout | From 2020 |
+|---|---|---|---|
+| Slow markets broke | 64%, by volatility 60% | 61%, by volatility 59% | 69%, by volatility 67% |
+| Fast markets broke | 49%, by volatility 53% | 40%, by volatility 46% | 55%, by volatility 57% |
+
+- **Natural frequency** is the one tool that passed in both samples. A market with a soft spring, one that takes long to
+  return to its mean, breaks positions on both sides more often than its volatility says. Slow and fast are thirds of
+  the research sample. It is memory once more, seen without choosing a side. On Yahoo's front contracts it hurt from
+  2020 (-0.49%, -0.93 to -0.05).
+- **Euler's load** is high when a long rise has carried the position. Such positions broke less often, which is trend:
+  the trends of 1 and 12 months gain +0.40% in the holdout by themselves.
+- **Rainflow and damage with repair** passed in the holdout with gains of 0.15% and 0.06%, too small to use, and had
+  shown nothing in the research sample.
+
+### Books under a loss limit
+
+| Years with a fall of 10%, plan 5% | Trend | Momentum | Carry | Long only | Average |
+|---|---|---|---|---|---|
+| Plain formula, 5.7% volatility: research sample | 5.7% | 6.6% | 7.4% | 14.9% | 8.6% |
+| holdout | 9.0% | 9.9% | 10.7% | 12.1% | 10.4% |
+| from 2020 | 2.8% | 4.8% | 6.2% | 20.3% | 8.5% |
+| Damage sum of 0.8, 5.0% volatility: research sample | 2.4% | 3.1% | 3.9% | 9.2% | 4.7% |
+| holdout | 4.9% | 5.7% | 6.2% | 6.9% | 5.9% |
+| from 2020 | 0.9% | 1.8% | 2.8% | 18.4% | 6.0% |
+
+- **The formula is right for a book without memory.** With the days of each book shuffled, the plain design falls by 10%
+  in 5.1% to 5.2% of the years.
+- **Memory raises that to between 8.5% and 10.4%,** and a damage sum of 0.8 takes most of it back. The price is an
+  eighth of the volatility.
+- **Long only is the weak spot.** Nothing in such a book gains while commodities keep falling.
+
+![Wöhler curve of a book](figures/book_lives.png)
+
+A book has a Wöhler curve of its own. With a Sharpe ratio of 0.5 and a limit of 10%, half of the books are gone after
+little more than a year at 10% volatility and after half a year at 15%. The endurance limit is 9.5%: from there down
+life grows faster than with the square, to between 4 and 7 years at 5% volatility in the holdout and the research
+sample.
+
+| Same limit, same chance of 5% a year, trend book of the holdout | Volatility at the start | Mean result | Median result | Worst tenth |
+|---|---|---|---|---|
+| Safe life: constant volatility | 5.0% | +2.6% | +2.4% | -5.1% |
+| Damage tolerant: half the volatility after a fall of 5% | 7.1% | +3.5% | +2.4% | -6.0% |
+| Damage tolerant: volatility in proportion to the room left | 27.6% | +8.2% | +1.5% | -9.2% |
+
+Cutting risk after a loss lets a book start with more. The mean goes up and the typical year does not. The last line is
+the policy that Grossman and Zhou (1993)\* derive as optimal for a manager who may never cross the limit; it needs
+volatility that few would run.
+
+## After the scoring
+
+These questions were asked once the results were known. They describe them; they are no tests.
+
+**With or against the trend.**
+
+![What a position earned after a loss](figures/after_loss.png)
+
+| The 21 sessions after the loss, bp | Holdout | Research sample | From 2020 | Yahoo, 2001 to 2019 | Yahoo, from 2020 |
+|---|---|---|---|---|---|
+| Position with the trend of the past year | -6 (-28 to 15) | -10 (-39 to 17) | +15 (-35 to 57) | +3 (-21 to 28) | +19 (-14 to 55) |
+| Position against it | -86 (-118 to -57) | -44 (-70 to -14) | -47 (-77 to -7) | -30 (-58 to 0) | -37 (-78 to 5) |
+| Closing the first kind, after costs | -2 (-23 to 20) | +4 (-23 to 33) | -21 (-63 to 29) | -10 (-34 to 15) | -24 (-61 to 8) |
+| Closing the second kind | +78 (49 to 111) | +37 (7 to 63) | +41 (0 to 71) | +23 (-6 to 51) | +31 (-12 to 72) |
+
+Over 21 sessions the whole effect sits in positions that stood against the trend when they were opened. It explains why
+a stop does nothing for a momentum book: that book has few of them.
+
+**Decade by decade.**
+
+| | 1972-1979 | 1980-1989 | 1990-2000 | 2001-2009 | 2010-2019 | 2020-2024 |
+|---|---|---|---|---|---|---|
+| Damage sum | 0.85 | 0.91 | 0.91 | 0.95 | 0.96 | 0.90 |
+| After a loss, bp | -127 | -54 | -27 | -44 | -15 (-43 to 13) | -19 (-53 to 16) |
+| Against the trend, bp | -183 | -78 | -58 | -69 | -20 (-63 to 27) | -47 (-77 to -7) |
+
+The memory never went away, but it has become weaker. What a loss foretold in the 1970s was seven to nine times what it
+has foretold since 2010.
+
+## What this means for a portfolio manager
+
+1. **Do not add to a loser because it is cheaper now.** Over five decades the units bought on the way down lost more
+   than they made. If there is a reason to buy more, it has to be a new one.
+2. **Close a loser that stands against the trend of the past year, and stay out for a month.** One monthly volatility is
+   the size of loss that was tested. Leave a loser that stands with the trend: closing it was not worth the costs. The
+   split by trend was the same in all three samples, but it was found after the scoring.
+3. **Do not expect a stop to improve a momentum or carry book.** At prices one can trade a stop of 5% added nothing from
+   1983 to 2022, and from 2020 it took 5 to 7 points a year before costs. Ask any backtest of stops at which price it
+   gets out.
+4. **Size the book for its memory.** For a limit of 10% and one failure in twenty years, 5% volatility, an eighth less
+   than the formula says. A long-only book needs less still.
+5. **Think of a limit as time.** `lossfatigue now` turns the volatility of today into the median life of a position. If
+   half of the positions reach their limit within three weeks, the limit is too tight to say anything about the ideas
+   behind them. Set limits in volatilities, not in per cent.
+6. **Expect less than the past gave.** Since 2010 the month after a loss has cost 15 to 19 bp on average, two to three
+   times the costs.
 
 ## Limitations
-- **Survivorship bias:** all sets come from today's index compositions, so the stocks that fell the most dropped out
-  of the sample. The calibration is shifted; the model ranking may survive, but it does not have to. The
-  `membership` command (below) keeps each stock only on the days it was an index member, which removes the
-  look-ahead in the choice of stocks; stocks that left the index for good still have to be added with their own
-  price history.
-- Yahoo prices are adjusted for dividends and splits (O/H/L/C ratios within a session are preserved).
-- The independence of the confirmation is cross-sectional, not temporal. Sets A, B and C are used up; the 1990–2004
-  years of stocks A and B remain untouched.
-- Registration dates are attested by the files and code sums, not by the Git history — the repository was published
-  after the analyses.
-- The code, file names and reports were translated from Polish to English after all analyses. The SHA-256 sums in
-  `results_phase_confirmation/registration.txt` refer to the original source; the automatic check uses the sums of
-  the translated files (`code_sums.txt`, `ast_sums.txt`).
 
-## Running
+- **The holdout is older than the research sample.** It shows that the memory was there before anyone looked, not that
+  it will last. The years after are few: with effects as large as in the research sample the tests had a chance of 20%
+  to 34% to pass from 2020. In the holdout it was 57% to 86%.
+- **Neither test sample was fully unknown.** That trends paid in the 1970s and 1980s is in the literature, and what
+  momentum earned from 2021 was known from
+  [commodity-momentum-analysis](https://github.com/piotr-malysz/commodity-momentum-analysis). H2 and H3 therefore had a
+  head start.
+- **One source before 2001.** Its prices cannot be checked against a second one there. Limit days are recognised by a
+  rule, and a price that was reported late would look like memory. The return from the next close on does not depend on
+  the first day after a loss, the damage sum does.
+- **On the second source the month after a loss is not proven.** It costs 13 bp from 2001 to 2019 and 11 bp from 2020.
+  Front contracts are more volatile than the later contracts of the main source, 37% a year against 29% in crude oil.
+  Books on them came closer to the formula: 5.6% with the plain design, 2.7% with the damage sum of 0.8.
+- **No manager holds every market on both sides.** The specimens show what losses are like, not what a selection of
+  positions would have earned.
+- **Costs are assumptions,** and before 2001 they were probably higher.
+- **H8 is about one paper.** It has the closest setting and its numbers are matched for both books at three stops, but
+  at which price it books the exit is inferred.
+- **H7 takes the Sharpe ratio as given.** A manager does not know it. With a damage sum of 0.8 the same limit allows
+  4.3% volatility if the Sharpe ratio is zero and 5.8% if it is one.
+- **The numbers in H6 are small.** A gain of 0.8% in log loss moves a chance of 46% to about 40% for the fastest third
+  of the markets. It is a hint for a limit, not a signal.
 
-```bash
-pip install -e ".[test,data]"
-python download_data.py                                                       # 125 development stocks
-python download_data.py --set holdout --file market_data/sp_holdout.csv       # 190 new stocks
-```
+## Related literature
 
-The data are not in the repository (Yahoo Finance licence). Each command writes a report to its own `results_*` folder:
+Works marked with \* are cited from their abstract or parts of the text.
 
-```bash
-python -m market_fatigue wohler       --csv market_data/sp_large.csv
-python -m market_fatigue wohler-check --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
-python -m market_fatigue benchmarks   --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
-python -m market_fatigue engineering  --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
-python -m market_fatigue phase-spread --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
-python -m market_fatigue robustness   --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
-python -m market_fatigue economics    --csv market_data/sp_large.csv --holdout market_data/sp_holdout.csv
-python -m market_fatigue phase        --csv market_data/sp_large.csv --csv2 market_data/sp_holdout.csv
-```
+- **Stops.** Kaminski and Lo (2014)\* show that a stop always costs return when prices are a random walk and can pay
+  when they have momentum. Lo and Remorov (2017)\* find tight stops on US stocks worse than holding on, mostly because
+  of costs. For commodities Fan and Zhang (2024) report large gains, discussed above. No published check of that result
+  was found among the works that cite it.
+- **Trend.** Moskowitz, Ooi and Pedersen (2012)\* find that returns persist for 1 to 12 months in each of 58 futures,
+  and Hurst, Ooi and Pedersen (2017)\* that following trends paid in every decade since 1880. A damage sum below 1 is
+  the same memory, seen from inside a losing position.
+- **Riding losses.** In Korean stock index futures investors ride their losses, and those who do so more earn less (Choe
+  and Eom 2009)\*. The damage sum shows how much of such a cost lies in the prices.
+- **Pace.** In US stocks gradual moves go on and abrupt ones do not (Da, Gurun and Warachka 2014)\*. Here the pace had
+  no stable sign.
+- **Loss limits.** The distribution of the largest fall of a random walk is known (Magdon-Ismail et al. 2004)\*. Bailey
+  and López de Prado (2015)\* show that ignoring serial correlation understates the falls of hedge funds by up to 70%,
+  so that good managers are stopped out too often. Van Hemert et al. (2020)\* discuss how to set such limits for
+  managers.
+- **Fatigue.** Schijve (2003)\* reviews a century of it. Birnbaum and Saunders (1968)\* derive Miner's rule for cracks
+  that grow at random, the closest relative of the identity used here.
+- **An earlier version of this study** looked for fatigue in US stocks ([b81062d](../../tree/b81062d)). The curve had
+  nearly the same slope there, 1.54 and 1.46, and none of the bridge tools helped to forecast falls.
 
-Confirmation on fresh stocks (the list was fixed before prices were downloaded; the command checks the code sums,
-also accepting code that differs only in comments and docstrings):
+## Files
 
-```bash
-python download_data.py --set fresh --start 1990-01-01 --end 2026-11-11 --file market_data/sp_fresh.csv
-python -m market_fatigue phase-confirm --csv market_data/sp_fresh.csv
-```
-
-Point-in-time constituents (against survivorship bias): given a CSV of historical S&P 500 compositions with
-columns `date,tickers` (for example the public history in `fja05680/sp500`), write a copy of a price file in which
-each stock appears only while it was in the index, and rerun any command on it:
-
-```bash
-python -m market_fatigue membership --csv market_data/sp_large.csv --members sp500_history.csv --out market_data/sp_large_pit.csv
-python -m market_fatigue robustness --csv market_data/sp_large_pit.csv --holdout market_data/sp_holdout_pit.csv
-```
-
-## Structure
-
-| Module | What it does |
+| File in `src/lossfatigue/` | Holds |
 |---|---|
-| `data.py` | CSV → OHLC panel, cutting into continuous segments (bad prints, corporate events) |
-| `theory.py` | distribution of the time to drawdown, BGK correction, Miner's rule |
-| `wohler.py` | episodes, Wöhler curve, Kaplan–Meier, GBM benchmark |
-| `spread.py` | spread estimators: Corwin–Schultz, Abdi–Ranaldo, EDGE |
-| `forecast.py` | look-ahead-free features, walk-forward logit, bootstrap by date |
-| `search.py` | search for a form of S_w with a journal of attempts and a confirmation |
-| `robustness.py` | volatility benchmarks (Yang–Zhang, GARCH, HAR-RV with range) and sensitivity tests |
-| `economics.py` | risk-reduction rules, net Sharpe, turnover |
-| `phase.py`, `phase_search.py`, `phase_confirmation.py` | phase spread in polar form, search under a protocol, confirmation |
-| `membership.py` | point-in-time index membership filter (outside the registered code, so the code sums still hold) |
-| `survival.py` | Wöhler check: ex-ante σ, censored AFT on quarter pieces, quarter-block bootstrap, test against the drift curve, null panels |
-| `benchmarks.py` | per-stock GARCH-t, idiosyncratic volatility and beta, parameter-free theory forecasts (registered modules only imported) |
-| `engineering.py` | bridge-engineering tools: streaming rainflow count (ASTM E1049), Eurocode damage-equivalent range, Miner damage with repair, beam curvature, cable tension, Euler load ratio, natural frequency |
+| `config.py` | every choice of the study: markets, samples, limits, costs, test levels |
+| `data.py` | snapshots of both sources; the cut at the ends of a sample |
+| `dates.py` | when each front contract stopped trading |
+| `prices.py` | one close a day, returns across rolls, daily limits, volatility, month ends |
+| `theory.py` | the life of a random walk, endurance limit |
+| `fatigue.py` | Wöhler's curve, Miner's rule, damage with repair, rainflow counting |
+| `structures.py` | beam, cable, column and spring |
+| `tools.py` | the tools next to volatility in a logistic regression |
+| `losses.py` | what follows a loss, alone and next to the trend |
+| `books.py` | trend, momentum, carry and long-only books; their design under a loss limit |
+| `exits.py` | stops and the price of the exit |
+| `stats.py` | block bootstrap, Holm's correction |
+| `study.py` | the hypotheses on one sample, from data to verdicts |
+| `guard.py` | the holdout and the later years are scored once |
+| `after.py` | the questions asked after the scoring |
+| `now.py` | stress and expected life today |
+| `figures.py`, `cli.py` | figures, the `lossfatigue` command |
 
-## Tests
+119 tests run on simulated markets: planted memory must be found and a random walk must not be mistaken for it, the
+damage identity must hold to the last digit, the rainflow count must reproduce the example of ASTM E1049, no tool may
+see the future, and nothing outside a sample may be read.
+
+## Usage
 
 ```bash
-pytest
+pip install -r requirements-lock.txt && pip install -e . --no-deps
+pytest -q
+lossfatigue data                      # downloads the snapshots into data/ and compares them with results/data.csv
+lossfatigue run --sample research     # H1 to H7 on 2001-2019, about three minutes; can be rerun at will
+lossfatigue run --sample holdout      # refused: scored already
+lossfatigue run --sample paper        # H8 on 1983-2022
+lossfatigue after                     # with or against the trend, decade by decade
+lossfatigue figures
+lossfatigue now --limit 0.10          # stress and expected life of positions in every market today
 ```
 
-The tests check, among other things, the absence of look-ahead in the whole pipeline, date clustering in the
-bootstrap, agreement of the time-to-drawdown distribution with the exact series and with Monte Carlo, recovery of
-the Corwin–Schultz α from the polar form to 10⁻¹³, agreement of EDGE with the `bidask` package, and the check of the
-registered code sums.
+The files of pysystemtrade are pinned to a commit and come out the same for everyone. Yahoo corrects its history now and
+then; `lossfatigue data` shows which files differ from those used here.
 
 ## References
 
-- Alizadeh S., Brandt M. W., Diebold F. X. (2002), Range-based estimation of stochastic volatility models, Journal of
-  Finance 57(3), 1047-1091.
-- Ang A., Hodrick R. J., Xing Y., Zhang X. (2006), The cross-section of volatility and expected returns, Journal of
-  Finance 61(1), 259-299.
-- Basquin O. H. (1910), The exponential law of endurance tests, Proceedings of the American Society for Testing and
-  Materials 10, 625-630.
-- Beaver W. H. (1968), The information content of annual earnings announcements, Journal of Accounting Research 6,
-  67-92.
-- Bollerslev T. (1986), Generalized autoregressive conditional heteroskedasticity, Journal of Econometrics 31(3),
-  307-327.
-- Corsi F. (2009), A simple approximate long-memory model of realized volatility, Journal of Financial Econometrics
-  7(2), 174-196.
-- Corwin S. A., Schultz P. (2012), A simple way to estimate bid-ask spreads from daily high and low prices, Journal
-  of Finance 67(2), 719-760.
-- Garman M. B., Klass M. J. (1980), On the estimation of security price volatilities from historical data, Journal
-  of Business 53(1), 67-78.
-- Goldberg L. R., Mouti S. (2022), Sustainable investing and the cross-section of returns and maximum drawdown,
-  Journal of Finance and Data Science 8, 353-387.
-- Linnainmaa J. T., Zhang C. Y. (2018), The earnings announcement return cycle, working paper (AEA/ASSA 2019).
-- Magdon-Ismail M., Atiya A. F., Pratap A., Abu-Mostafa Y. S. (2004), On the maximum drawdown of a Brownian motion,
-  Journal of Applied Probability 41(1), 147-161.
-- Matsuishi M., Endo T. (1968), Fatigue of metals subjected to varying stress, Japan Society of Mechanical Engineers.
-- Miner M. A. (1945), Cumulative damage in fatigue, Journal of Applied Mechanics 12, A159-A164.
-- Parkinson M. (1980), The extreme value method for estimating the variance of the rate of return, Journal of
-  Business 53(1), 61-65.
-- Patton A. J., Verardo M. (2012), Does beta move with news? Firm-specific information flows and learning about
-  profitability, Review of Financial Studies 25(9), 2789-2839.
-
-## Licence
-
-MIT — see [LICENSE](LICENSE).
+Abate and Valkó (2004) [10.1002/nme.995](https://doi.org/10.1002/nme.995) · ASTM E1049, Standard practices for cycle
+counting in fatigue analysis · Bailey and López de Prado (2015)
+[10.21314/JOR.2015.317](https://doi.org/10.21314/jor.2015.317) · Basquin (1910), The exponential law of endurance tests,
+Proceedings ASTM 10 · Birnbaum and Saunders (1968) [10.1137/0116052](https://doi.org/10.1137/0116052) · Broadie,
+Glasserman and Kou (1997) [10.1111/1467-9965.00035](https://doi.org/10.1111/1467-9965.00035) · Choe and Eom (2009)
+[10.1002/fut.20398](https://doi.org/10.1002/fut.20398) · Da, Gurun and Warachka (2014)
+[10.1093/rfs/hhu003](https://doi.org/10.1093/rfs/hhu003) · EN 1993-1-9, Eurocode 3: Design of steel structures, Fatigue
+· Fan and Zhang (2024) [10.1002/fut.22507](https://doi.org/10.1002/fut.22507) · Grossman and Zhou (1993)
+[10.1111/j.1467-9965.1993.tb00044.x](https://doi.org/10.1111/j.1467-9965.1993.tb00044.x) · Hurst, Ooi and Pedersen
+(2017) [10.3905/jpm.2017.44.1.015](https://doi.org/10.3905/jpm.2017.44.1.015) · Kaminski and Lo (2014)
+[10.1016/j.finmar.2013.07.001](https://doi.org/10.1016/j.finmar.2013.07.001) · Lehoczky (1977)
+[10.1214/aop/1176995770](https://doi.org/10.1214/aop/1176995770) · Liu, Zhang, Wang and Sun (2022)
+[10.1016/j.ijfatigue.2022.106972](https://doi.org/10.1016/j.ijfatigue.2022.106972) · Lo and Remorov (2017)
+[10.1016/j.finmar.2017.02.003](https://doi.org/10.1016/j.finmar.2017.02.003) · Magdon-Ismail, Atiya, Pratap and
+Abu-Mostafa (2004) [10.1017/S0021900200014108](https://doi.org/10.1017/s0021900200014108) · Miner (1945)
+[10.1115/1.4009458](https://doi.org/10.1115/1.4009458) · Moskowitz, Ooi and Pedersen (2012)
+[10.1016/j.jfineco.2011.11.003](https://doi.org/10.1016/j.jfineco.2011.11.003) · Rice (1944)
+[10.1002/j.1538-7305.1944.tb00874.x](https://doi.org/10.1002/j.1538-7305.1944.tb00874.x) · Schijve (2003)
+[10.1016/S0142-1123(03)00051-3](https://doi.org/10.1016/S0142-1123%2803%2900051-3) · Taylor (1975)
+[10.1214/aop/1176996395](https://doi.org/10.1214/aop/1176996395) · Van Hemert et al. (2020)
+[10.3905/jpm.2020.1.170](https://doi.org/10.3905/jpm.2020.1.170)

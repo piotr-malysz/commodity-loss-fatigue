@@ -1,0 +1,321 @@
+sample,source,sessions,all,with the trend,against the trend
+holdout,by contract,0,0,0,0
+holdout,by contract,1,2.05575,7.66728,-1.15236
+holdout,by contract,2,-1.00011,8.38283,-6.6908
+holdout,by contract,3,-4.81937,3.16377,-9.05803
+holdout,by contract,4,-6.88704,2.64355,-12.3341
+holdout,by contract,5,-10.7159,1.67973,-17.8654
+holdout,by contract,6,-14.8625,-1.57245,-22.9854
+holdout,by contract,7,-18.3596,1.28952,-31.3202
+holdout,by contract,8,-22.7164,-1.86485,-36.9032
+holdout,by contract,9,-28.4974,-3.9008,-45.4413
+holdout,by contract,10,-33.348,-5.2353,-52.3829
+holdout,by contract,11,-37.74,-6.22079,-58.4221
+holdout,by contract,12,-39.4196,-6.40334,-61.3738
+holdout,by contract,13,-38.2096,-3.66265,-60.6521
+holdout,by contract,14,-42.631,-5.88319,-66.3664
+holdout,by contract,15,-43.1114,-5.60619,-67.9842
+holdout,by contract,16,-44.9513,-3.90357,-71.9876
+holdout,by contract,17,-46.6225,-4.86359,-74.8902
+holdout,by contract,18,-48.6008,-6.72717,-77.4153
+holdout,by contract,19,-50.6191,-4.88511,-82.1027
+holdout,by contract,20,-51.1882,-5.34005,-82.7376
+holdout,by contract,21,-54.7932,-5.49907,-87.7725
+holdout,by contract,22,-57.0679,-6.30093,-90.9924
+holdout,by contract,23,-57.5132,-5.89141,-91.9918
+holdout,by contract,24,-58.5289,-2.30442,-96.2105
+holdout,by contract,25,-58.9104,-3.68922,-94.9047
+holdout,by contract,26,-59.0605,-2.6878,-95.6535
+holdout,by contract,27,-60.7709,0.829845,-101.617
+holdout,by contract,28,-63.857,0.0661805,-106.068
+holdout,by contract,29,-63.1966,-0.485796,-104.525
+holdout,by contract,30,-64.7943,0.118729,-108.138
+holdout,by contract,31,-67.1305,-1.20445,-111.02
+holdout,by contract,32,-66.9353,-1.94237,-111.017
+holdout,by contract,33,-67.1675,-4.41268,-109.982
+holdout,by contract,34,-68.3968,-5.49863,-111.284
+holdout,by contract,35,-67.014,-5.62399,-108.191
+holdout,by contract,36,-66.0673,-3.1222,-107.642
+holdout,by contract,37,-66.6691,-2.81404,-108.633
+holdout,by contract,38,-69.5943,-6.97317,-110.564
+holdout,by contract,39,-72.4733,-3.63561,-118.712
+holdout,by contract,40,-75.9488,-5.21541,-123.251
+holdout,by contract,41,-76.2864,-1.4269,-127.016
+holdout,by contract,42,-75.5202,1.82973,-128.49
+holdout,by contract,43,-74.8735,6.81165,-130.341
+holdout,by contract,44,-77.759,5.35626,-134.657
+holdout,by contract,45,-80.2069,3.87452,-137.356
+holdout,by contract,46,-80.3572,5.10132,-138.822
+holdout,by contract,47,-79.1848,7.96546,-138.698
+holdout,by contract,48,-80.8922,6.73653,-140.029
+holdout,by contract,49,-81.8888,11.0802,-144.397
+holdout,by contract,50,-80.9796,16.2344,-145.982
+holdout,by contract,51,-84.1006,15.369,-150.501
+holdout,by contract,52,-84.6311,15.6497,-151.542
+holdout,by contract,53,-88.1972,9.01549,-153.682
+holdout,by contract,54,-90.4425,5.76172,-155.118
+holdout,by contract,55,-87.7285,7.28317,-152.273
+holdout,by contract,56,-85.8379,6.47285,-148.896
+holdout,by contract,57,-85.9843,6.66022,-149.387
+holdout,by contract,58,-84.7176,8.38927,-149.075
+holdout,by contract,59,-84.1012,10.8963,-148.724
+holdout,by contract,60,-88.0582,7.28674,-152.308
+holdout,by contract,61,-88.8773,8.29031,-154.375
+holdout,by contract,62,-91.4283,6.16512,-156.166
+holdout,by contract,63,-94.7897,5.03247,-161.933
+research,by contract,0,0,0,0
+research,by contract,1,-2.40928,-0.371671,-4.11454
+research,by contract,2,-4.67398,-2.57348,-6.43186
+research,by contract,3,-5.94171,-3.7554,-7.77141
+research,by contract,4,-7.50402,-2.74073,-11.4904
+research,by contract,5,-9.42881,-6.53929,-11.847
+research,by contract,6,-10.9744,-8.73049,-12.8523
+research,by contract,7,-13.6612,-12.9069,-14.2925
+research,by contract,8,-13.895,-11.9146,-15.5524
+research,by contract,9,-16.4646,-11.7649,-20.3977
+research,by contract,10,-17.7204,-11.283,-23.1077
+research,by contract,11,-17.8713,-11.596,-23.1231
+research,by contract,12,-20.8532,-13.2249,-27.2372
+research,by contract,13,-23.6893,-13.6604,-32.0825
+research,by contract,14,-24.0219,-15.2267,-31.3825
+research,by contract,15,-26.8059,-14.3218,-37.2537
+research,by contract,16,-30.3579,-16.6411,-41.8373
+research,by contract,17,-30.4733,-17.401,-41.4133
+research,by contract,18,-31.4325,-17.7597,-42.875
+research,by contract,19,-33.5035,-16.9381,-47.3668
+research,by contract,20,-31.9262,-14.6743,-46.3642
+research,by contract,21,-28.7817,-10.3888,-44.1744
+research,by contract,22,-28.5021,-10.1908,-43.8266
+research,by contract,23,-29.2285,-9.6796,-45.5887
+research,by contract,24,-28.4925,-9.65314,-44.259
+research,by contract,25,-32.7056,-13.8317,-48.501
+research,by contract,26,-35.2677,-14.9469,-52.274
+research,by contract,27,-36.1433,-16.4121,-52.6561
+research,by contract,28,-38.1874,-17.8383,-55.2174
+research,by contract,29,-38.7867,-17.0424,-56.9843
+research,by contract,30,-40.0124,-17.3537,-58.9752
+research,by contract,31,-40.4642,-15.4142,-61.4283
+research,by contract,32,-41.5094,-17.2576,-61.8055
+research,by contract,33,-43.6008,-19.5678,-63.7137
+research,by contract,34,-45.2348,-19.2011,-67.0222
+research,by contract,35,-46.653,-19.6844,-69.2227
+research,by contract,36,-49.9807,-23.3365,-72.2789
+research,by contract,37,-53.1907,-27.3524,-74.8145
+research,by contract,38,-54.5521,-27.9714,-76.7972
+research,by contract,39,-56.6179,-32.0653,-77.1656
+research,by contract,40,-58.6226,-32.8462,-80.1946
+research,by contract,41,-61.3999,-35.5049,-83.0711
+research,by contract,42,-60.7238,-34.7124,-82.4924
+research,by contract,43,-60.3266,-33.621,-82.6762
+research,by contract,44,-61.2919,-31.3349,-86.3626
+research,by contract,45,-61.3531,-29.1104,-88.3367
+research,by contract,46,-60.129,-26.1441,-88.5706
+research,by contract,47,-60.5882,-28.0548,-87.815
+research,by contract,48,-63.0274,-28.282,-92.1053
+research,by contract,49,-62.1869,-27.7808,-90.9811
+research,by contract,50,-60.1657,-27.6999,-87.3359
+research,by contract,51,-58.229,-22.8769,-87.8148
+research,by contract,52,-57.6653,-22.4014,-87.1772
+research,by contract,53,-57.1241,-19.5806,-88.5439
+research,by contract,54,-56.4889,-20.1365,-86.9118
+research,by contract,55,-56.2139,-20.1058,-86.4325
+research,by contract,56,-54.304,-18.0764,-84.6225
+research,by contract,57,-56.3818,-20.6295,-86.3024
+research,by contract,58,-57.9177,-22.1166,-87.8792
+research,by contract,59,-56.8935,-20.5215,-87.3329
+research,by contract,60,-56.4687,-17.8688,-88.7726
+research,by contract,61,-56.5022,-14.9596,-91.2688
+research,by contract,62,-60.0763,-13.2009,-99.3059
+research,by contract,63,-59.7545,-12.6209,-99.2001
+later,by contract,0,0,0,0
+later,by contract,1,-1.4685,3.19444,-5.58286
+later,by contract,2,-2.04997,2.96347,-6.4736
+later,by contract,3,-6.4331,4.51299,-16.0914
+later,by contract,4,-6.15223,6.8869,-17.6573
+later,by contract,5,-3.3641,9.40355,-14.6297
+later,by contract,6,3.46069,18.9694,-10.2234
+later,by contract,7,2.1551,27.5774,-20.2764
+later,by contract,8,3.31075,34.1746,-23.922
+later,by contract,9,1.85238,32.6713,-25.3408
+later,by contract,10,-2.91956,33.6866,-35.2192
+later,by contract,11,-3.86282,30.6896,-34.3503
+later,by contract,12,-13.5942,24.6309,-47.3221
+later,by contract,13,-15.4901,24.6662,-50.9221
+later,by contract,14,-11.4747,29.5695,-47.6902
+later,by contract,15,-16.2195,27.8268,-55.0839
+later,by contract,16,-13.9883,30.0126,-52.8127
+later,by contract,17,-12.1435,25.748,-45.5772
+later,by contract,18,-10.3218,23.5265,-40.188
+later,by contract,19,-8.95557,19.8558,-34.3773
+later,by contract,20,-14.5149,16.7885,-42.1356
+later,by contract,21,-16.8839,14.7865,-44.8284
+later,by contract,22,-18.5829,12.7346,-46.216
+later,by contract,23,-23.536,9.06104,-52.2981
+later,by contract,24,-26.2711,1.37526,-50.665
+later,by contract,25,-26.0558,0.98264,-49.9133
+later,by contract,26,-23.3809,3.94065,-47.4882
+later,by contract,27,-28.7432,-5.73106,-49.048
+later,by contract,28,-35.399,-6.43069,-60.9593
+later,by contract,29,-49.8859,-20.3182,-75.975
+later,by contract,30,-50.6918,-19.9386,-77.8269
+later,by contract,31,-49.0047,-15.1634,-78.8648
+later,by contract,32,-56.421,-22.6422,-86.2258
+later,by contract,33,-60.8018,-28.4902,-89.3121
+later,by contract,34,-63.8571,-29.0218,-94.5942
+later,by contract,35,-61.426,-31.9836,-87.4046
+later,by contract,36,-60.3709,-35.2313,-82.5528
+later,by contract,37,-63.9583,-36.6674,-88.0385
+later,by contract,38,-62.4352,-39.4965,-82.6751
+later,by contract,39,-60.4686,-42.1562,-76.6267
+later,by contract,40,-62.2142,-43.9845,-78.2993
+later,by contract,41,-60.7214,-35.6016,-82.886
+later,by contract,42,-59.3424,-33.7297,-81.9419
+later,by contract,43,-59.4523,-33.6092,-82.2549
+later,by contract,44,-59.7081,-34.2109,-82.2056
+later,by contract,45,-59.6627,-27.9534,-87.6414
+later,by contract,46,-53.7125,-20.6981,-82.8429
+later,by contract,47,-57.1167,-26.938,-83.7449
+later,by contract,48,-59.5967,-28.5056,-87.0301
+later,by contract,49,-66.7462,-34.0624,-95.5848
+later,by contract,50,-68.3082,-37.7041,-95.3118
+later,by contract,51,-68.0235,-38.7621,-93.8424
+later,by contract,52,-69.2043,-34.4064,-99.9084
+later,by contract,53,-71.4135,-34.351,-104.116
+later,by contract,54,-63.957,-28.6888,-95.0759
+later,by contract,55,-63.1019,-27.8615,-94.1963
+later,by contract,56,-59.346,-29.6196,-85.5751
+later,by contract,57,-58.0662,-30.4844,-82.4031
+later,by contract,58,-61.9448,-35.7871,-85.0251
+later,by contract,59,-64.8957,-43.041,-84.1793
+later,by contract,60,-65.4805,-40.6757,-87.3671
+later,by contract,61,-72.63,-42.7721,-98.9752
+later,by contract,62,-70.1572,-44.4135,-92.8723
+later,by contract,63,-73.5185,-45.0331,-98.6527
+research,Yahoo,0,0,0,0
+research,Yahoo,1,-3.88222,0.604564,-7.91345
+research,Yahoo,2,-2.80464,1.67446,-6.43975
+research,Yahoo,3,-4.1672,0.661326,-7.55558
+research,Yahoo,4,-4.28254,2.15682,-9.38193
+research,Yahoo,5,-7.24352,-1.35092,-12.8478
+research,Yahoo,6,-7.39059,-1.29381,-13.2869
+research,Yahoo,7,-5.86983,-1.42447,-10.1813
+research,Yahoo,8,-6.92909,-2.36908,-10.7683
+research,Yahoo,9,-7.72922,-3.0558,-12.0888
+research,Yahoo,10,-6.58793,-3.15098,-10.414
+research,Yahoo,11,-10.6566,-6.97052,-14.9558
+research,Yahoo,12,-12.2436,-7.09813,-18.3076
+research,Yahoo,13,-12.9237,-7.06357,-19.4454
+research,Yahoo,14,-12.9012,-5.93183,-20.7242
+research,Yahoo,15,-15.7943,-8.78412,-23.3186
+research,Yahoo,16,-17.2933,-10.4607,-24.6346
+research,Yahoo,17,-16.9233,-7.62521,-25.9836
+research,Yahoo,18,-16.3991,-2.63911,-29.0838
+research,Yahoo,19,-13.8768,0.00710825,-27.4545
+research,Yahoo,20,-14.1907,0.0424856,-28.4031
+research,Yahoo,21,-12.9522,3.05482,-29.353
+research,Yahoo,22,-12.2919,3.74755,-28.6745
+research,Yahoo,23,-12.7024,1.34624,-27.455
+research,Yahoo,24,-11.3495,0.967541,-24.6162
+research,Yahoo,25,-10.0278,4.74451,-25.5912
+research,Yahoo,26,-9.88212,4.46852,-23.929
+research,Yahoo,27,-11.7184,2.82769,-26.039
+research,Yahoo,28,-13.8434,1.56731,-29.1042
+research,Yahoo,29,-16.3024,-0.161717,-31.8932
+research,Yahoo,30,-19.6963,-2.58262,-35.3019
+research,Yahoo,31,-24.4373,-4.54346,-42.3788
+research,Yahoo,32,-26.7354,-5.44889,-46.1501
+research,Yahoo,33,-28.4313,-3.84674,-51.4933
+research,Yahoo,34,-29.7054,-3.27367,-53.959
+research,Yahoo,35,-31.0991,-4.02823,-56.0043
+research,Yahoo,36,-33.2681,-8.70933,-55.6598
+research,Yahoo,37,-35.2933,-12.491,-55.7982
+research,Yahoo,38,-37.5229,-11.3266,-60.6852
+research,Yahoo,39,-38.8798,-14.6349,-59.7123
+research,Yahoo,40,-37.2587,-13.1655,-58.4941
+research,Yahoo,41,-37.0481,-15.4835,-56.1428
+research,Yahoo,42,-38.6569,-16.7418,-58.6872
+research,Yahoo,43,-40.3214,-19.4374,-60.3137
+research,Yahoo,44,-37.6835,-14.7495,-59.8545
+research,Yahoo,45,-38.3505,-15.4897,-60.9011
+research,Yahoo,46,-39.7661,-13.4286,-65.7769
+research,Yahoo,47,-43.0863,-16.1041,-70.1934
+research,Yahoo,48,-41.4888,-15.0959,-68.0011
+research,Yahoo,49,-39.428,-12.5736,-65.557
+research,Yahoo,50,-37.6429,-11.7881,-62.4003
+research,Yahoo,51,-40.5399,-13.5381,-66.4824
+research,Yahoo,52,-40.7679,-10.9099,-69.3958
+research,Yahoo,53,-45.7655,-16.2231,-73.5795
+research,Yahoo,54,-43.9883,-15.7537,-70.2655
+research,Yahoo,55,-42.4104,-13.8038,-68.6946
+research,Yahoo,56,-39.982,-12.7035,-65.3098
+research,Yahoo,57,-37.9446,-11.4359,-62.7458
+research,Yahoo,58,-36.2758,-9.17954,-60.8125
+research,Yahoo,59,-36.9253,-8.50616,-62.6373
+research,Yahoo,60,-39.0591,-8.11827,-66.8739
+research,Yahoo,61,-40.3164,-9.05827,-68.6085
+research,Yahoo,62,-40.3969,-11.9685,-65.7234
+research,Yahoo,63,-41.3688,-14.3106,-65.4367
+later,Yahoo,0,0,0,0
+later,Yahoo,1,-5.74368,1.17138,-11.5113
+later,Yahoo,2,-6.21436,0.59245,-11.8917
+later,Yahoo,3,-4.77759,12.5563,-19.2353
+later,Yahoo,4,-4.35311,11.861,-17.8768
+later,Yahoo,5,1.59784,17.2871,-11.4881
+later,Yahoo,6,4.37881,24.5136,-12.415
+later,Yahoo,7,3.01347,29.8994,-19.4113
+later,Yahoo,8,3.55255,34.7019,-22.4282
+later,Yahoo,9,-3.95877,28.9235,-31.3849
+later,Yahoo,10,-2.82091,27.5541,-28.1558
+later,Yahoo,11,-5.4092,26.2102,-31.782
+later,Yahoo,12,-5.86768,28.6333,-34.6439
+later,Yahoo,13,-5.92108,24.8268,-31.567
+later,Yahoo,14,-6.30379,25.097,-32.4943
+later,Yahoo,15,-4.34158,28.6356,-31.8469
+later,Yahoo,16,0.632586,28.0355,-22.2234
+later,Yahoo,17,1.26681,27.8681,-20.9205
+later,Yahoo,18,1.23962,27.9816,-21.0651
+later,Yahoo,19,-2.78849,27.6127,-28.1452
+later,Yahoo,20,-4.67246,25.5404,-29.8722
+later,Yahoo,21,-9.67486,23.1969,-37.0922
+later,Yahoo,22,-9.53986,22.8904,-36.589
+later,Yahoo,23,-11.1202,22.5,-39.1617
+later,Yahoo,24,-12.9522,18.0815,-38.8366
+later,Yahoo,25,-7.82687,26.7164,-36.6384
+later,Yahoo,26,-14.0813,18.0059,-40.8443
+later,Yahoo,27,-16.9189,16.6503,-44.9179
+later,Yahoo,28,-19.7982,16.1335,-49.7678
+later,Yahoo,29,-25.5337,10.652,-55.7152
+later,Yahoo,30,-26.3528,12.4794,-58.7417
+later,Yahoo,31,-32.696,8.29728,-66.8873
+later,Yahoo,32,-31.5449,8.08615,-64.6001
+later,Yahoo,33,-31.2693,13.2755,-68.4228
+later,Yahoo,34,-38.2007,7.79802,-76.5669
+later,Yahoo,35,-37.4652,8.08078,-75.4539
+later,Yahoo,36,-35.928,6.77475,-71.5451
+later,Yahoo,37,-38.0706,9.46284,-77.7169
+later,Yahoo,38,-34.3819,11.5869,-72.7232
+later,Yahoo,39,-36.341,8.87993,-74.0584
+later,Yahoo,40,-38.5113,7.33154,-76.7475
+later,Yahoo,41,-39.6346,10.2893,-81.2745
+later,Yahoo,42,-40.6232,14.4279,-86.5398
+later,Yahoo,43,-35.5206,13.3845,-76.3109
+later,Yahoo,44,-34.2522,21.3113,-80.596
+later,Yahoo,45,-34.4298,21.0657,-80.7169
+later,Yahoo,46,-38.5055,25.0498,-91.5152
+later,Yahoo,47,-41.6618,23.4918,-96.0046
+later,Yahoo,48,-45.7969,20.8561,-101.39
+later,Yahoo,49,-48.9265,21.9932,-108.079
+later,Yahoo,50,-49.3482,23.6079,-110.199
+later,Yahoo,51,-45.8755,26.7068,-106.414
+later,Yahoo,52,-45.3207,25.1026,-104.059
+later,Yahoo,53,-46.8037,27.2115,-108.538
+later,Yahoo,54,-44.3161,26.8149,-103.644
+later,Yahoo,55,-41.8661,29.0663,-101.029
+later,Yahoo,56,-42.7349,29.2084,-102.741
+later,Yahoo,57,-41.6858,28.0018,-99.8101
+later,Yahoo,58,-41.1889,30.9408,-101.35
+later,Yahoo,59,-41.3953,27.4663,-98.8308
+later,Yahoo,60,-45.3656,29.8367,-108.09
+later,Yahoo,61,-48.8237,28.5923,-113.394
+later,Yahoo,62,-51.4593,29.0277,-118.591
+later,Yahoo,63,-52.8457,35.5668,-126.588

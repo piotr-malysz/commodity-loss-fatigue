@@ -1,24 +1,42 @@
 [build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
 
 [project]
-name = "market-fatigue"
-version = "1.0.0"
-description = "Testing materials-fatigue hypotheses on equity markets: Wöhler curve, drawdown forecasting, phase spread"
-requires-python = ">=3.10"
-license = {text = "MIT"}
-dependencies = ["numpy>=1.24", "pandas>=2.0", "matplotlib>=3.7", "scipy>=1.10"]
+name = "commodity-loss-fatigue"
+version = "2.0.0"
+description = "Fatigue of commodity positions: Wöhler's curve, Miner's rule and other tools of the bridge engineer for loss limits, stops and the size of a book"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "scipy>=1.13",
+    "matplotlib>=3.8",
+    "yfinance>=0.2.50",
+]
 
 [project.optional-dependencies]
-test = ["pytest>=7", "bidask"]
-data = ["yfinance"]
+dev = ["pytest>=8.0", "ruff>=0.6"]
 
 [project.scripts]
-market-fatigue = "market_fatigue.cli:main"
+lossfatigue = "lossfatigue.cli:main"
 
-[tool.setuptools]
-packages = ["market_fatigue"]
+[tool.hatch.build.targets.wheel]
+packages = ["src/lossfatigue"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src", "tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "NPY", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["lossfatigue"]

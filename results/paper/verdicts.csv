@@ -1,0 +1,3 @@
+hypothesis,what,estimate,unit,gain_at_the_stop_pp,drawn_by_lot_pp,published_pp,verdict
+H8,momentum: the gain of a stop of 5% is the price of the exit,99.5964,% of the gain gone at the next close,8.20263,8.77735,8.7,holds
+H8,carry: the gain of a stop of 5% is the price of the exit,98.7317,% of the gain gone at the next close,8.09757,8.77735,8.5,holds
