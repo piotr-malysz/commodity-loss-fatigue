@@ -120,10 +120,11 @@ all damage over that of all squared losses. Limits of 1, 1.5 and 3 monthly volat
 
 **After a loss (H3 to H5).** Positions opened at a month end that lose one monthly volatility from their opening price
 before the next month end. They are sold at the next free close and bought back 21 sessions later. Results are in basis
-points of a position held at 10% volatility a year. Costs per trade are 6 basis points of the value in energy and
-metals, 8 in grains and livestock and 10 in softs, as in
-[commodity-sleeve-pl](https://github.com/piotr-malysz/commodity-sleeve-pl). For H5b the next 21 sessions of every
-market, on every day of the sample, are regressed on the three trends and on the loss.
+points of a position held at 10% volatility a year. Each trade costs 6 basis points of the value in energy and metals, 8
+in grains and livestock and 10 in softs, here and in H8. That is twice as much as in
+[commodity-sleeve-pl](https://github.com/piotr-malysz/commodity-sleeve-pl), where the same rates pay for a purchase and
+a sale together, so results after costs err on the cautious side. For H5b the next 21 sessions of every market, on every
+day of the sample, are regressed on the three trends and on the loss.
 
 **The other tools (H6).** A logistic regression gives the chance that a position loses 5% within 21 sessions or 10%
 within 63, from volatilities with half-lives of 10 and 60 sessions and of the past year. Each tool is added alone. The
