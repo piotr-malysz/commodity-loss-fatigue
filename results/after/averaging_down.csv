@@ -1,0 +1,6 @@
+sample,source,broken,cost_bp,lo90,hi90,p
+holdout,by contract,2519,21.0053,13.2714,28.5483,0
+research,by contract,2213,18.2281,8.79158,26.9623,0.0012
+later,by contract,521,3.31112,-22.3641,24.8696,0.3968
+research,Yahoo,1623,15.7288,3.6594,26.8169,0.0178
+later,Yahoo,661,26.0134,10.6537,40.546,0.0024

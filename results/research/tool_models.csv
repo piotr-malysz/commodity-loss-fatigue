@@ -1,0 +1,97 @@
+task,tool,column,slope,low,high,mean,sd
+5% in a month,volatility,constant,0.319254,,,,
+5% in a month,volatility,vol10,0.704072,-5.33393,-3.22636,-4.25723,0.430167
+5% in a month,volatility,vol60,-0.0714058,-5.13219,-3.37049,-4.19911,0.365831
+5% in a month,volatility,vol250,0.412979,-5.11339,-3.39393,-4.19454,0.361158
+5% in a month,"rainflow, Eurocode range",constant,0.319218,,,,
+5% in a month,"rainflow, Eurocode range",vol10,0.699519,-5.33393,-3.22636,-4.25723,0.430167
+5% in a month,"rainflow, Eurocode range",vol60,-0.0958963,-5.13219,-3.37049,-4.19911,0.365831
+5% in a month,"rainflow, Eurocode range",vol250,0.406779,-5.11339,-3.39393,-4.19454,0.361158
+5% in a month,"rainflow, Eurocode range",range3,-0.0245483,-4.41143,-1.71366,-3.25192,0.555903
+5% in a month,"rainflow, Eurocode range",range5,0.0963662,-3.86955,-0.952695,-2.62634,0.607642
+5% in a month,"rainflow, big cycles",constant,0.318718,,,,
+5% in a month,"rainflow, big cycles",vol10,0.69656,-5.33393,-3.22636,-4.25723,0.430167
+5% in a month,"rainflow, big cycles",vol60,-0.0847137,-5.13219,-3.37049,-4.19911,0.365831
+5% in a month,"rainflow, big cycles",vol250,0.432228,-5.11339,-3.39393,-4.19454,0.361158
+5% in a month,"rainflow, big cycles",big,0.0462844,0,1.94591,1.30393,0.347481
+5% in a month,Miner's damage with repair,constant,0.3197,,,,
+5% in a month,Miner's damage with repair,vol10,0.66914,-5.33393,-3.22636,-4.25723,0.430167
+5% in a month,Miner's damage with repair,vol60,-0.098709,-5.13219,-3.37049,-4.19911,0.365831
+5% in a month,Miner's damage with repair,vol250,0.419144,-5.11339,-3.39393,-4.19454,0.361158
+5% in a month,Miner's damage with repair,damage,0.0526221,-5.27724,1.60136,-0.458687,1.29716
+5% in a month,Miner's damage with repair,age,-0.104581,0.693147,6.08702,3.67293,1.17807
+5% in a month,beam curvature,constant,0.319254,,,,
+5% in a month,beam curvature,vol10,0.704073,-5.33393,-3.22636,-4.25723,0.430167
+5% in a month,beam curvature,vol60,-0.0714053,-5.13219,-3.37049,-4.19911,0.365831
+5% in a month,beam curvature,vol250,0.412979,-5.11339,-3.39393,-4.19454,0.361158
+5% in a month,beam curvature,beam,-0.00300132,-50,50,1.92853e-17,34.8053
+5% in a month,cable tension,constant,0.319298,,,,
+5% in a month,cable tension,vol10,0.710334,-5.33393,-3.22636,-4.25723,0.430167
+5% in a month,cable tension,vol60,-0.0722211,-5.13219,-3.37049,-4.19911,0.365831
+5% in a month,cable tension,vol250,0.404836,-5.11339,-3.39393,-4.19454,0.361158
+5% in a month,cable tension,cable,0.0202484,-5.31601,3.6157,0.243748,2.08802
+5% in a month,Euler load,constant,0.319952,,,,
+5% in a month,Euler load,vol10,0.684517,-5.33393,-3.22636,-4.25723,0.430167
+5% in a month,Euler load,vol60,-0.0843367,-5.13219,-3.37049,-4.19911,0.365831
+5% in a month,Euler load,vol250,0.450447,-5.11339,-3.39393,-4.19454,0.361158
+5% in a month,Euler load,euler,-0.134638,0,12.323,8.42296,3.62954
+5% in a month,natural frequency,constant,0.324095,,,,
+5% in a month,natural frequency,vol10,0.674717,-5.33393,-3.22636,-4.25723,0.430167
+5% in a month,natural frequency,vol60,-0.217899,-5.13219,-3.37049,-4.19911,0.365831
+5% in a month,natural frequency,vol250,0.569259,-5.11339,-3.39393,-4.19454,0.361158
+5% in a month,natural frequency,frequency,-0.13553,-4.30617,-3.0718,-3.57107,0.222422
+5% in a month,natural frequency,crossings,-0.0390981,0.015873,0.134921,0.0680776,0.0254731
+5% in a month,"trend, for comparison",constant,0.321031,,,,
+5% in a month,"trend, for comparison",vol10,0.706619,-5.33393,-3.22636,-4.25723,0.430167
+5% in a month,"trend, for comparison",vol60,-0.0697315,-5.13219,-3.37049,-4.19911,0.365831
+5% in a month,"trend, for comparison",vol250,0.413253,-5.11339,-3.39393,-4.19454,0.361158
+5% in a month,"trend, for comparison",month,0.0640805,-2.42684,2.42684,1.92853e-17,0.987525
+5% in a month,"trend, for comparison",year,-0.144493,-2.27816,2.27816,4.82132e-18,1.03675
+10% in a quarter,volatility,constant,0.316477,,,,
+10% in a quarter,volatility,vol10,0.600482,-5.33393,-3.22636,-4.25723,0.430167
+10% in a quarter,volatility,vol60,-0.0124675,-5.13219,-3.37049,-4.19911,0.365831
+10% in a quarter,volatility,vol250,0.491745,-5.11339,-3.39393,-4.19454,0.361158
+10% in a quarter,"rainflow, Eurocode range",constant,0.316387,,,,
+10% in a quarter,"rainflow, Eurocode range",vol10,0.594379,-5.33393,-3.22636,-4.25723,0.430167
+10% in a quarter,"rainflow, Eurocode range",vol60,-0.0397755,-5.13219,-3.37049,-4.19911,0.365831
+10% in a quarter,"rainflow, Eurocode range",vol250,0.465708,-5.11339,-3.39393,-4.19454,0.361158
+10% in a quarter,"rainflow, Eurocode range",range3,0.146165,-4.41143,-1.71366,-3.25192,0.555903
+10% in a quarter,"rainflow, Eurocode range",range5,-0.0439548,-3.86955,-0.952695,-2.62634,0.607642
+10% in a quarter,"rainflow, big cycles",constant,0.315788,,,,
+10% in a quarter,"rainflow, big cycles",vol10,0.590551,-5.33393,-3.22636,-4.25723,0.430167
+10% in a quarter,"rainflow, big cycles",vol60,-0.030558,-5.13219,-3.37049,-4.19911,0.365831
+10% in a quarter,"rainflow, big cycles",vol250,0.51795,-5.11339,-3.39393,-4.19454,0.361158
+10% in a quarter,"rainflow, big cycles",big,0.062665,0,1.94591,1.30393,0.347481
+10% in a quarter,Miner's damage with repair,constant,0.316586,,,,
+10% in a quarter,Miner's damage with repair,vol10,0.58876,-5.33393,-3.22636,-4.25723,0.430167
+10% in a quarter,Miner's damage with repair,vol60,-0.0211475,-5.13219,-3.37049,-4.19911,0.365831
+10% in a quarter,Miner's damage with repair,vol250,0.493491,-5.11339,-3.39393,-4.19454,0.361158
+10% in a quarter,Miner's damage with repair,damage,0.0223835,-5.27724,1.60136,-0.458687,1.29716
+10% in a quarter,Miner's damage with repair,age,-0.0338927,0.693147,6.08702,3.67293,1.17807
+10% in a quarter,beam curvature,constant,0.316568,,,,
+10% in a quarter,beam curvature,vol10,0.600622,-5.33393,-3.22636,-4.25723,0.430167
+10% in a quarter,beam curvature,vol60,-0.0123915,-5.13219,-3.37049,-4.19911,0.365831
+10% in a quarter,beam curvature,vol250,0.491818,-5.11339,-3.39393,-4.19454,0.361158
+10% in a quarter,beam curvature,beam,0.0350927,-50,50,1.92853e-17,34.8053
+10% in a quarter,cable tension,constant,0.316475,,,,
+10% in a quarter,cable tension,vol10,0.596271,-5.33393,-3.22636,-4.25723,0.430167
+10% in a quarter,cable tension,vol60,-0.0119571,-5.13219,-3.37049,-4.19911,0.365831
+10% in a quarter,cable tension,vol250,0.497406,-5.11339,-3.39393,-4.19454,0.361158
+10% in a quarter,cable tension,cable,-0.0139272,-5.31601,3.6157,0.243748,2.08802
+10% in a quarter,Euler load,constant,0.316895,,,,
+10% in a quarter,Euler load,vol10,0.582438,-5.33393,-3.22636,-4.25723,0.430167
+10% in a quarter,Euler load,vol60,-0.0240905,-5.13219,-3.37049,-4.19911,0.365831
+10% in a quarter,Euler load,vol250,0.525667,-5.11339,-3.39393,-4.19454,0.361158
+10% in a quarter,Euler load,euler,-0.121248,0,12.323,8.42296,3.62954
+10% in a quarter,natural frequency,constant,0.323097,,,,
+10% in a quarter,natural frequency,vol10,0.564326,-5.33393,-3.22636,-4.25723,0.430167
+10% in a quarter,natural frequency,vol60,-0.196155,-5.13219,-3.37049,-4.19911,0.365831
+10% in a quarter,natural frequency,vol250,0.689152,-5.11339,-3.39393,-4.19454,0.361158
+10% in a quarter,natural frequency,frequency,-0.169838,-4.30617,-3.0718,-3.57107,0.222422
+10% in a quarter,natural frequency,crossings,-0.0482329,0.015873,0.134921,0.0680776,0.0254731
+10% in a quarter,"trend, for comparison",constant,0.317227,,,,
+10% in a quarter,"trend, for comparison",vol10,0.601408,-5.33393,-3.22636,-4.25723,0.430167
+10% in a quarter,"trend, for comparison",vol60,-0.0116555,-5.13219,-3.37049,-4.19911,0.365831
+10% in a quarter,"trend, for comparison",vol250,0.49199,-5.11339,-3.39393,-4.19454,0.361158
+10% in a quarter,"trend, for comparison",month,0.0422746,-2.42684,2.42684,1.92853e-17,0.987525
+10% in a quarter,"trend, for comparison",year,-0.0947385,-2.27816,2.27816,4.82132e-18,1.03675

@@ -1,0 +1,16 @@
+hypothesis,what,estimate,unit,lo90,hi90,p,p_chance,compared_with,verdict
+H1,Wöhler: the curve tells how many positions break within 21 sessions,1.56439,"pp, mean error",,,,,3.44291,holds
+H1,Wöhler: the curve tells how many positions break within 63 sessions,1.018,"pp, mean error",,,,,4.6564,holds
+H2,Miner: positions break before the damage adds up,0.90066,damage sum,0.877279,0.925178,0,0,1,holds
+H3,a position that has lost goes on losing,-54.0586,bp in 21 sessions,-75.0655,-35.0012,0,0,,holds
+H4,after a quick loss more than after a slow one,12.6879,bp in 21 sessions,-20.0867,46.2305,0.7352,0.82,,wrong sign
+H5a,closing it for a month pays after costs,46.2117,bp in 21 sessions,27.1099,67.2611,0,,,holds
+H5b,the loss says more than the trend,-16.9759,bp in 21 sessions,-31.8303,-3.53752,0.0156,,,holds
+H6,"rainflow, Eurocode range says more than volatility",0.145158,% of log loss,0.0562828,0.227915,0.0112,,,holds
+H6,"rainflow, big cycles says more than volatility",0.0466951,% of log loss,-0.0306061,0.122903,0.471,,,"right sign, not proven"
+H6,Miner's damage with repair says more than volatility,0.0647576,% of log loss,0.0297548,0.0994168,0.007,,,holds
+H6,beam curvature says more than volatility,-0.012925,% of log loss,-0.0421079,0.016282,0.7644,,,wrong sign
+H6,cable tension says more than volatility,0.00514768,% of log loss,-0.00604882,0.0162108,0.471,,,"right sign, not proven"
+H6,Euler load says more than volatility,0.529145,% of log loss,0.274091,0.788958,0.0012,,,holds
+H6,natural frequency says more than volatility,0.811542,% of log loss,0.588284,1.04205,0,,,holds
+H7,books sized with a damage sum of 0.8 reach their limit about as often as planned,5.90375,"% of years, plan 5",4.24083,6.93417,,,10.4325,holds

@@ -1,0 +1,11 @@
+sample,source,position,positions,after_bp,after_lo90,after_hi90,after_p,closing_net_bp,closing_net_lo90,closing_net_hi90,closing_net_p
+holdout,by contract,with the trend,1435,-5.96999,-28.0381,14.8983,0.3226,-1.80883,-22.6888,20.4825,0.5572
+holdout,by contract,against the trend,1789,-86.2514,-118.393,-57.2828,0,78.3659,49.3507,110.591,0
+research,by contract,with the trend,1341,-10.4105,-39.3074,16.5266,0.2744,3.57939,-23.4673,32.7385,0.4246
+research,by contract,against the trend,1600,-43.736,-70.1232,-13.7622,0.0094,36.7484,6.91726,63.0369,0.023
+later,by contract,with the trend,303,15.0716,-35.4128,56.8442,0.7032,-21.3921,-63.0412,28.9087,0.7694
+later,by contract,against the trend,363,-47.1272,-77.3192,-6.83186,0.0262,40.6005,0.164813,71.084,0.0488
+research,Yahoo,with the trend,1050,3.22444,-20.916,27.596,0.5772,-9.53564,-33.985,14.713,0.7358
+research,Yahoo,against the trend,1111,-29.5163,-57.8249,-0.166655,0.0488,22.9455,-6.21364,51.1598,0.1016
+later,Yahoo,with the trend,392,18.5995,-13.8504,54.8888,0.8084,-24.4769,-60.7154,7.9216,0.8834
+later,Yahoo,against the trend,461,-36.9931,-77.9952,5.11822,0.078,30.6933,-11.513,71.8276,0.1154

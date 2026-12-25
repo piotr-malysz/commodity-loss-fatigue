@@ -1,0 +1,4 @@
+policy,vol_pct,chance_pct,mean_pct,median_pct,worst_tenth_pct
+safe life: constant volatility,5.61343,4.9825,2.851,2.41348,-5.24843
+damage tolerant: half the volatility below half the limit,7.85822,4.9975,3.51533,2.05518,-6.15621
+damage tolerant: volatility in proportion to the room left,34.9784,4.9975,5.97455,-0.384011,-9.61935
