@@ -363,9 +363,7 @@ has foretold since 2010.
   it will last. The years after are few: with effects as large as in the research sample the tests had a chance of 20%
   to 34% to pass from 2020. In the holdout it was 57% to 86%.
 - **Neither test sample was fully unknown.** That trends paid in the 1970s and 1980s is in the literature, and what
-  momentum earned from 2021 was known from
-  [commodity-momentum-analysis](https://github.com/piotr-malysz/commodity-momentum-analysis). H2 and H3 therefore had a
-  head start.
+  momentum earned from 2021 was known from an earlier study by the same author. H2 and H3 therefore had a head start.
 - **One source before 2001.** Its prices cannot be checked against a second one there. Limit days are recognised by a
   rule, and a price that was reported late would look like memory. The return from the next close on does not depend on
   the first day after a loss, the damage sum does.
